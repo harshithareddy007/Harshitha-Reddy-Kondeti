@@ -13,15 +13,20 @@ import { TopNav } from './TopNav';
 export function AppShell() {
   const { pathname } = useLocation();
   const isHome = pathname === '/';
+  const isExperience = pathname === '/experience';
+  const isContact = pathname === '/contact';
   useRouteEffects();
 
   return (
     <>
       <SkipLink />
       <div className={`min-h-dvh lg:grid lg:h-dvh lg:grid-cols-[minmax(16rem,25vw)_minmax(0,1fr)] lg:overflow-hidden${isHome ? ' home-viewport' : ''}`}>
-        <Sidebar isHome={isHome} />
+        <Sidebar />
 
-        <div className={`min-w-0${isHome ? ' home-main' : ' lg:h-dvh lg:overflow-y-auto'}`}>
+        <div
+          data-page-scroll
+          className={`app-main-column min-w-0${isHome ? ' home-main' : ' lg:h-dvh lg:overflow-y-auto'}${isExperience ? ' experience-scroll-container' : ''}`}
+        >
           {isHome && <Noise />}
           <MobileHeader isHome={isHome} />
 
@@ -32,7 +37,7 @@ export function AppShell() {
           <main id="main" tabIndex={-1} className={isHome ? 'home-main-content outline-none' : 'outline-none'}>
             <div
               key={pathname}
-              className={`animate-page-in px-5 py-12 sm:px-8 md:py-16 lg:px-12 lg:py-24 xl:px-16${isHome ? ' home-page-padding' : ''}`}
+              className={`animate-page-in px-5 py-12 sm:px-8 md:py-16 lg:px-12 lg:py-24 xl:px-16${isHome ? ' home-page-padding' : ''}${isExperience ? ' experience-page-padding' : ''}${isContact ? ' contact-page-padding' : ''}`}
             >
               <Outlet />
             </div>

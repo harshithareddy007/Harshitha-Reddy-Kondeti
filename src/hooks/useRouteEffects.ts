@@ -17,7 +17,10 @@ export function useRouteEffects() {
 
     const changed = previous.current !== null && previous.current !== pathname;
     if (changed) {
-      if (navigationType !== 'POP') window.scrollTo({ top: 0, left: 0 });
+      if (navigationType !== 'POP') {
+        window.scrollTo({ top: 0, left: 0 });
+        document.querySelector<HTMLElement>('[data-page-scroll]')?.scrollTo({ top: 0, left: 0 });
+      }
       document.querySelector<HTMLElement>('[data-page-heading]')?.focus({ preventScroll: true });
     }
     previous.current = pathname;

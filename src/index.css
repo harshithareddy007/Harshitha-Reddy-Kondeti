@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
 /*
-  Design tokens — the approved design system.
+  Design tokens - the approved design system.
   Only these colours exist: Tailwind's default palette is switched off on purpose.
   Spacing uses Tailwind's default 4px scale (1 = 4px, 4 = 16px, 8 = 32px, 16 = 64px).
 */
@@ -117,6 +117,12 @@
   position: relative;
 }
 
+@media (min-width: 64rem) {
+  .app-main-column {
+    grid-column: 2;
+  }
+}
+
 .home-main-content {
   position: relative;
   z-index: 1;
@@ -176,6 +182,608 @@
   gap: 0.625rem;
   font-size: clamp(0.8125rem, 0.95vw, 0.875rem);
   line-height: 1.45;
+}
+
+.primary-nav a[aria-current='page'] {
+  color: var(--color-red);
+  font-weight: 600;
+  position: relative;
+}
+
+.primary-nav a[aria-current='page']::after {
+  background: currentColor;
+  bottom: 0.25rem;
+  content: '';
+  height: 2px;
+  left: 0;
+  position: absolute;
+  right: 0;
+}
+
+.experience-timeline {
+  --experience-timeline-gap: 2.5rem;
+  list-style: none;
+  margin-left: 0;
+  padding: 0;
+}
+
+.experience-timeline-item {
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: 1.25rem minmax(0, 1fr);
+  margin-bottom: var(--experience-timeline-gap);
+  position: relative;
+}
+
+.experience-timeline-item:last-child {
+  margin-bottom: 0;
+}
+
+.experience-timeline-rail {
+  min-height: 100%;
+  position: relative;
+}
+
+.experience-timeline-marker {
+  background: var(--color-red);
+  border: 2px solid var(--color-cream);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--color-red);
+  height: 0.75rem;
+  left: 50%;
+  opacity: 0;
+  position: absolute;
+  top: 0.45rem;
+  transform: translateX(-50%) scale(0.7);
+  transition:
+    opacity 350ms ease,
+    transform 350ms cubic-bezier(0.2, 0, 0, 1);
+  width: 0.75rem;
+  z-index: 1;
+}
+
+.experience-timeline-line {
+  background: var(--color-line);
+  bottom: calc(-1 * var(--experience-timeline-gap));
+  left: 50%;
+  position: absolute;
+  top: 1.15rem;
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform 650ms cubic-bezier(0.2, 0, 0, 1);
+  width: 1px;
+}
+
+.experience-timeline-item:last-child .experience-timeline-line {
+  display: none;
+}
+
+.experience-entry {
+  min-width: 0;
+}
+
+.experience-entry-heading {
+  align-items: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2rem;
+  justify-content: space-between;
+}
+
+.experience-entry-title {
+  flex: 1 1 16rem;
+}
+
+.experience-entry-duration {
+  flex: 0 0 auto;
+  text-align: right;
+}
+
+.experience-company-line {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}
+
+.experience-mode {
+  color: var(--color-ink-muted);
+  font-size: var(--text-caption);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.experience-reveal {
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity 450ms ease,
+    transform 450ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.experience-entry-duration {
+  transition-delay: 100ms;
+}
+
+.experience-entry-copy {
+  transition-delay: 170ms;
+}
+
+.project-preview-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.project-preview-item {
+  border-top: 1px solid var(--color-line);
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 450ms ease,
+    transform 450ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.project-preview-item:last-child {
+  border-bottom: 1px solid var(--color-line);
+}
+
+.project-preview-item.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.project-preview-link {
+  align-items: center;
+  display: grid;
+  gap: clamp(2rem, 5vw, 5rem);
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  padding-block: clamp(2rem, 5vh, 3.5rem);
+}
+
+.project-preview-visual {
+  aspect-ratio: 16 / 10;
+  background: var(--color-sand);
+  overflow: hidden;
+  position: relative;
+}
+
+.project-preview-visual-surface {
+  inset: 0;
+  position: absolute;
+  transition: transform 450ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.project-preview-link:hover .project-preview-visual-surface,
+.project-preview-link:focus-visible .project-preview-visual-surface {
+  transform: scale(1.015);
+}
+
+.project-visual-placeholder {
+  align-items: flex-start;
+  background: var(--color-sand);
+  border: 1px solid var(--color-line);
+  color: var(--color-ink-muted);
+  display: flex;
+  flex-direction: column;
+  inset: 0;
+  justify-content: space-between;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  position: absolute;
+}
+
+.project-visual-number {
+  color: var(--color-red);
+  font-size: clamp(3rem, 8vw, 6rem);
+  font-weight: 400;
+  letter-spacing: -0.06em;
+  line-height: 0.9;
+}
+
+.project-visual-message {
+  align-items: center;
+  display: flex;
+  gap: 0.75rem;
+  font-size: var(--text-caption);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.project-visual-accent {
+  background: var(--color-red);
+  height: 1px;
+  width: 1.5rem;
+}
+
+.project-visual-status {
+  font-size: 0.625rem;
+  letter-spacing: 0.12em;
+}
+
+.project-preview-status {
+  letter-spacing: 0.1em;
+}
+
+.project-preview-action svg,
+.case-study-back-link svg {
+  height: 1.25rem;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+  transition: transform 180ms ease;
+  width: 1.25rem;
+}
+
+.project-preview-link:hover .project-preview-action svg,
+.project-preview-link:focus-visible .project-preview-action svg {
+  transform: translateX(3px);
+}
+
+.case-study-back-link {
+  gap: 0.5rem;
+  transition: color 150ms ease;
+}
+
+.case-study-back-link:hover {
+  color: var(--color-red);
+}
+
+.case-study-back-link:hover svg {
+  transform: translateX(-3px);
+}
+
+.case-study-hero-visual,
+.case-study-section-visual {
+  aspect-ratio: 16 / 7;
+  background: var(--color-sand);
+  min-height: 15rem;
+  position: relative;
+}
+
+.case-study-hero-visual .project-visual-placeholder,
+.case-study-section-visual .project-visual-placeholder {
+  align-items: center;
+  text-align: center;
+}
+
+.case-study-section-visual .project-visual-number,
+.case-study-section-visual .project-visual-status {
+  display: none;
+}
+
+.case-study-sections {
+  border-top: 1px solid var(--color-line);
+}
+
+.case-study-section {
+  border-bottom: 1px solid var(--color-line);
+  display: grid;
+  gap: clamp(1.5rem, 4vw, 4rem);
+  grid-template-columns: minmax(12rem, 0.8fr) minmax(0, 1.2fr);
+  padding-block: clamp(1.75rem, 4vw, 3rem);
+}
+
+.case-study-section-body {
+  min-width: 0;
+}
+
+.case-study-navigation {
+  border-top: 1px solid var(--color-line);
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 4rem;
+  padding-top: 1.5rem;
+}
+
+.case-study-navigation-link {
+  display: flex;
+  flex-direction: column;
+  min-height: 3.5rem;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.25em;
+  transition:
+    color 150ms ease,
+    text-decoration-color 150ms ease;
+}
+
+.case-study-navigation-link:hover {
+  color: var(--color-red);
+  text-decoration: underline;
+  text-decoration-color: currentColor;
+}
+
+.case-study-navigation-next {
+  text-align: right;
+}
+
+html:has(.experience-page) {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html:has(.experience-page)::-webkit-scrollbar,
+.experience-scroll-container::-webkit-scrollbar {
+  display: none;
+}
+
+.experience-scroll-container {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.experience-scroll-indicator {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  bottom: clamp(1.25rem, 3vh, 2rem);
+  color: var(--color-red);
+  cursor: pointer;
+  display: grid;
+  height: 1.5rem;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  position: fixed;
+  padding: 0;
+  right: clamp(1.25rem, 2.5vw, 2rem);
+  transition: opacity 220ms ease;
+  width: 1.5rem;
+  z-index: 10;
+}
+
+.experience-scroll-indicator.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.experience-scroll-indicator-arrow {
+  height: 1.5rem;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.75;
+  width: 1.5rem;
+}
+
+.experience-scroll-indicator.is-visible .experience-scroll-indicator-arrow {
+  animation: experience-scroll-hint 1.4s ease-in-out infinite;
+}
+
+@keyframes experience-scroll-hint {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(3px);
+  }
+}
+
+@keyframes contact-element-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.contact-label {
+  letter-spacing: 0.14em;
+}
+
+.contact-reveal {
+  animation: contact-element-enter 500ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.contact-heading {
+  animation-delay: 80ms;
+  display: inline-block;
+}
+
+.contact-description {
+  animation-delay: 160ms;
+}
+
+.contact-email-area {
+  align-items: end;
+  border-block: 1px solid var(--color-line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem 2rem;
+  justify-content: space-between;
+  margin-top: 0;
+  padding-block: 1.25rem;
+  animation-delay: 240ms;
+}
+
+.contact-email-copy {
+  min-width: 0;
+}
+
+.contact-email-address {
+  overflow-wrap: anywhere;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.2em;
+  transition:
+    color 150ms ease,
+    text-decoration-color 150ms ease;
+}
+
+.contact-email-address:hover {
+  color: var(--color-red-deep);
+  text-decoration: underline;
+  text-decoration-color: currentColor;
+}
+
+.contact-email-placeholder {
+  overflow-wrap: anywhere;
+}
+
+.contact-email-action {
+  flex: 0 0 auto;
+}
+
+.contact-closing {
+  margin-top: 0;
+  animation-delay: 400ms;
+}
+
+@media (min-width: 64rem) {
+  .contact-page-padding {
+    display: flex;
+    padding-block: clamp(1.5rem, 5vh, 3rem);
+    min-height: calc(100dvh - 72px);
+  }
+
+  .contact-page {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: clamp(1.5rem, 5vh, 3rem);
+    justify-content: space-between;
+  }
+
+  .experience-page-padding {
+    padding-top: clamp(4.0625rem, 8vh, 5rem);
+  }
+}
+
+@media (max-width: 63.999rem) {
+  .project-preview-link {
+    gap: 1.5rem;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .project-preview-visual {
+    aspect-ratio: 16 / 9;
+  }
+
+  .case-study-section {
+    gap: 1rem;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .case-study-navigation {
+    margin-top: 2.5rem;
+  }
+
+  .contact-page-padding {
+    display: block;
+    min-height: 0;
+  }
+
+  .contact-email-area,
+  .contact-closing {
+    margin-top: 1.5rem;
+  }
+}
+
+@media (max-width: 40rem) {
+  .project-preview-link {
+    padding-block: 1.75rem;
+  }
+
+  .case-study-hero-visual,
+  .case-study-section-visual {
+    aspect-ratio: 4 / 3;
+    min-height: 12rem;
+  }
+
+  .case-study-navigation {
+    flex-direction: column;
+  }
+
+  .case-study-navigation-next {
+    align-items: flex-end;
+  }
+
+  .contact-email-area {
+    align-items: start;
+    flex-direction: column;
+    gap: 1.25rem;
+    padding-block: 1.25rem;
+  }
+
+  .experience-scroll-indicator {
+    bottom: calc(1.25rem + env(safe-area-inset-bottom));
+    right: 1.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .project-preview-item {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .project-preview-visual-surface,
+  .project-preview-action svg,
+  .case-study-back-link svg {
+    transition: none;
+  }
+
+  .contact-reveal {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .experience-scroll-indicator {
+    transition: none;
+  }
+
+  .experience-scroll-indicator-arrow {
+    animation: none !important;
+  }
+}
+
+.experience-timeline-item.is-visible .experience-timeline-marker {
+  opacity: 1;
+  transform: translateX(-50%) scale(1);
+}
+
+.experience-timeline-item.is-visible .experience-timeline-line {
+  transform: scaleY(1);
+}
+
+.experience-timeline-item.is-visible .experience-reveal {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (max-width: 40rem) {
+  .experience-timeline {
+    --experience-timeline-gap: 2rem;
+  }
+
+  .experience-timeline-item {
+    gap: 0.875rem;
+    grid-template-columns: 1rem minmax(0, 1fr);
+  }
+
+  .experience-entry-heading {
+    gap: 0.5rem;
+  }
+
+  .experience-entry-duration {
+    text-align: left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .experience-timeline-marker,
+  .experience-timeline-line,
+  .experience-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
 }
 
 @media (max-width: 63.999rem) {
@@ -258,12 +866,10 @@
     height: 100vh;
     height: 100dvh;
     overflow: visible;
+    width: max(16rem, 25vw);
     padding: clamp(0.5rem, 2.5vh, 1.5rem) clamp(0.75rem, 4vh, 2.5rem)
       clamp(0.5rem, 2.5vh, 1.5rem);
     padding-top: calc(72px + clamp(0.75rem, 3vh, 2rem));
-    position: sticky;
-    top: 0;
-    align-self: start;
   }
 
   .home-mobile-header {

@@ -1,4 +1,4 @@
-# Portfolio — Harshitha Reddy Kondeti
+# Portfolio - Harshitha Reddy Kondeti
 
 React + TypeScript + Tailwind CSS v4 (Vite). Routing with React Router. Fonts are self-hosted via Fontsource (DM Sans, Yellowtail).
 
