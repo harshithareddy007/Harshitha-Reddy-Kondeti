@@ -1,4 +1,4 @@
-# Harshitha Reddy Kondeti — UI/UX Designer
+# Harshitha Reddy Kondeti - UI/UX Designer
 
 Hi! I'm Harshitha Reddy, a UI/UX Designer and third-year Computer Science Engineering student based in Hyderabad, India.
 
