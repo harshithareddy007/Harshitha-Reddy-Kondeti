@@ -45,6 +45,28 @@ export const GitHubIcon = icon(
   </>,
 );
 
+export function BehanceIcon({ className = 'size-5' }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+      className={className}
+    >
+      <text
+        x="1"
+        y="18"
+        fontFamily="Arial, sans-serif"
+        fontSize="16"
+        fontWeight="700"
+        letterSpacing="-1.5"
+      >
+        Bē
+      </text>
+    </svg>
+  );
+}
+
 export const PinIcon = icon(
   <>
     <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />

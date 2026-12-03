@@ -14,25 +14,26 @@ export function ProjectCaseStudy() {
 
   return (
     <article className="case-study-page mx-auto max-w-[1040px]">
-      <Link to="/projects" className="case-study-back-link inline-flex min-h-11 items-center text-ui font-medium text-ink-muted">
-        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-          <path d="M16.5 10h-12m5 5-5-5 5-5" />
-        </svg>
-        All projects
-      </Link>
-
-      <header className="case-study-header mt-8 max-w-[70ch]">
-        <p className="text-caption font-semibold tracking-[0.14em] text-red">
+      <header className="case-study-header max-w-[70ch]">
+        <div className="case-study-title-row">
+          <PageHeading>
+            <span className="case-study-title">{project.title}</span>
+          </PageHeading>
+          <Link to="/projects" className="case-study-back-link inline-flex min-h-11 items-center text-ui font-medium text-ink-muted">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M16.5 10h-12m5 5-5-5 5-5" />
+            </svg>
+            All projects
+          </Link>
+        </div>
+        <p className="mt-2 text-caption font-semibold tracking-[0.14em] text-red">
           PROJECT {project.number} <span aria-hidden="true">·</span> CASE STUDY PLACEHOLDER
         </p>
-        <PageHeading>
-          <span className="case-study-title">{project.title}</span>
-        </PageHeading>
         <p className="mt-3 text-ui font-medium text-ink-muted">{project.category}</p>
         <p className="mt-6 text-lead leading-relaxed text-ink-muted">{project.introduction}</p>
       </header>
 
-      <div className="case-study-hero-visual mt-10 md:mt-14">
+      <div className="case-study-hero-visual mt-12 md:mt-16">
         <ProjectVisualPlaceholder number={project.number} label="Project visuals coming soon" />
       </div>
 

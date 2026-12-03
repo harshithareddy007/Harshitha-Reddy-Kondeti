@@ -30,14 +30,14 @@ export function AppShell() {
           {isHome && <Noise />}
           <MobileHeader isHome={isHome} />
 
-          <div className={`sticky top-0 z-20 hidden h-[72px] items-center justify-start border-b border-line bg-cream px-12 lg:flex xl:px-16${isHome ? ' home-desktop-nav' : ''}`}>
+          <div className={`app-desktop-nav sticky top-0 z-20 hidden h-[72px] items-center justify-start border-b border-line bg-cream px-12 lg:flex xl:px-16${isHome ? ' home-desktop-nav' : ''}`}>
             <TopNav />
           </div>
 
           <main id="main" tabIndex={-1} className={isHome ? 'home-main-content outline-none' : 'outline-none'}>
             <div
               key={pathname}
-              className={`animate-page-in px-5 py-12 sm:px-8 md:py-16 lg:px-12 lg:py-24 xl:px-16${isHome ? ' home-page-padding' : ''}${isExperience ? ' experience-page-padding' : ''}${isContact ? ' contact-page-padding' : ''}`}
+              className={`app-page-content animate-page-in${isHome ? ' home-page-padding' : ''}${isExperience ? ' experience-page-padding' : ''}${isContact ? ' contact-page-padding' : ''}`}
             >
               <Outlet />
             </div>

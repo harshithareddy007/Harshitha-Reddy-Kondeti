@@ -37,6 +37,13 @@ export function MobileMenu({ open, onClose }: MobileMenuProps) {
     <dialog
       ref={ref}
       aria-label="Menu"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          onClose();
+        }
+      }}
+      onCancel={onClose}
       onClose={onClose}
       className="on-red fixed inset-0 m-0 h-dvh max-h-none w-dvw max-w-none bg-red p-0 text-cream open:flex open:animate-menu-in open:flex-col"
     >
@@ -63,8 +70,10 @@ export function MobileMenu({ open, onClose }: MobileMenuProps) {
                   onClick={onClose}
                   className={({ isActive }) =>
                     cx(
-                      'inline-flex min-h-12 items-center text-h2 font-semibold underline decoration-2 underline-offset-8',
-                      isActive ? 'decoration-cream' : 'decoration-transparent',
+                      'inline-flex min-h-12 items-center text-h2 underline decoration-2 underline-offset-8 transition-colors',
+                      isActive
+                        ? 'font-semibold decoration-cream'
+                        : 'font-medium decoration-transparent hover:decoration-cream/60',
                     )
                   }
                 >

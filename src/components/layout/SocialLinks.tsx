@@ -1,4 +1,4 @@
-import { GitHubIcon, LinkedInIcon, MailIcon } from '../icons';
+import { BehanceIcon, GitHubIcon, LinkedInIcon, MailIcon } from '../icons';
 import { site, type SocialLink } from '../../content/site';
 import { cx } from '../../lib/cx';
 
@@ -6,6 +6,7 @@ const icons: Record<SocialLink['id'], typeof MailIcon> = {
   email: MailIcon,
   linkedin: LinkedInIcon,
   github: GitHubIcon,
+  behance: BehanceIcon,
 };
 
 /** Icon links for use on red surfaces. */

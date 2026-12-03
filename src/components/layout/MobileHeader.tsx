@@ -18,9 +18,11 @@ export function MobileHeader({ isHome = false }: { isHome?: boolean }) {
       <div className="flex h-16 items-center justify-between gap-4 px-5 sm:px-8 md:h-[72px]">
         <Link
           to="/"
+          aria-label={site.name}
           className="min-w-0 truncate rounded-control text-h3 font-semibold"
         >
-          {site.name}
+          <span className="mobile-header-name-full">{site.name}</span>
+          <span className="mobile-header-name-short">{site.firstName}</span>
         </Link>
 
         <TopNav className="hidden md:block" />

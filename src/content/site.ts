@@ -10,7 +10,7 @@ export interface NavItem {
 }
 
 export interface SocialLink {
-  id: 'email' | 'linkedin' | 'github';
+  id: 'email' | 'linkedin' | 'github' | 'behance';
   label: string;
   href: string;
 }
@@ -52,6 +52,7 @@ export const site: SiteConfig = {
     { id: 'email', label: 'Email', href: 'mailto:kondetiharshithareddy@gmail.com' },
     { id: 'linkedin', label: 'LinkedIn', href: 'https://linkedin.com/in/harshitha-reddy-kondeti' },
     { id: 'github', label: 'GitHub', href: 'https://github.com/harshithareddy007' },
+    { id: 'behance', label: 'Behance', href: 'https://www.behance.net/harshithareddyy' },
   ],
   photo: '/images/profile.jpg',
   resumeUrl: '/resume.pdf',
