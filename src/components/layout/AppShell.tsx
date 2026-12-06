@@ -1,48 +1,107 @@
-import { Outlet, useLocation } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import { useLocation, useOutlet } from 'react-router-dom';
 import { useRouteEffects } from '../../hooks/useRouteEffects';
-import { Noise } from '../effects/Noise';
-import { MobileHeader } from './MobileHeader';
-import { Sidebar } from './Sidebar';
 import { SkipLink } from './SkipLink';
-import { TopNav } from './TopNav';
+import { WorkspaceProperties, WorkspaceShell, WorkspaceTopbar } from './WorkspaceShell';
+import { CollapsedWorkspaceHeader, WorkspaceSidebar } from './WorkspaceSidebar';
+import { Home } from '../../pages/Home';
+
+function initialCanvasSection(pathname: string, hash: string) {
+  if (hash) return hash.slice(1);
+  if (pathname === '/projects') return 'selected-work';
+  if (pathname === '/experience') return 'experience';
+  if (pathname === '/contact') return 'contact-page';
+  return 'identity';
+}
 
 /**
- * The persistent frame from the wireframe: profile sidebar on the left,
- * tabs on top, page content below. Only the content swaps between pages.
+ * The workspace shell keeps navigation in place while route content changes.
  */
-export function AppShell() {
-  const { pathname } = useLocation();
-  const isHome = pathname === '/';
+export function AppShell({
+  theme,
+  onToggleTheme,
+  canvasBackground,
+  onCanvasBackgroundChange,
+}: {
+  theme: 'light' | 'dark';
+  onToggleTheme: () => void;
+  canvasBackground: string;
+  onCanvasBackgroundChange: (color: string) => void;
+}) {
+  const { pathname, hash } = useLocation();
+  const outlet = useOutlet();
+  const isCaseStudy = /^\/projects\/[^/]+$/.test(pathname);
+  const isSharedCanvasRoute =
+    pathname === '/' ||
+    pathname === '/projects' ||
+    pathname === '/experience' ||
+    pathname === '/contact';
   const isExperience = pathname === '/experience';
   const isContact = pathname === '/contact';
-  useRouteEffects();
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(max-width: 760px)').matches,
+  );
+  const toggleSidebar = useCallback(() => setSidebarCollapsed((collapsed) => !collapsed), []);
+
+  useEffect(() => {
+    const mobileViewport = window.matchMedia('(max-width: 760px)');
+    const collapseForMobile = (event: MediaQueryListEvent) => {
+      if (event.matches) setSidebarCollapsed(true);
+    };
+    mobileViewport.addEventListener('change', collapseForMobile);
+    return () => mobileViewport.removeEventListener('change', collapseForMobile);
+  }, []);
+  useRouteEffects({ preserveCanvasScroll: isSharedCanvasRoute });
+
+  if (isSharedCanvasRoute) {
+    return (
+      <>
+        <SkipLink />
+        <WorkspaceShell
+          initialSectionId={initialCanvasSection(pathname, hash)}
+          sidebarCollapsed={sidebarCollapsed}
+          onToggleSidebar={toggleSidebar}
+          theme={theme}
+          onToggleTheme={onToggleTheme}
+          canvasBackground={canvasBackground}
+          onCanvasBackgroundChange={onCanvasBackgroundChange}
+        >
+          <Home />
+        </WorkspaceShell>
+      </>
+    );
+  }
 
   return (
     <>
       <SkipLink />
-      <div className={`min-h-dvh lg:grid lg:h-dvh lg:grid-cols-[minmax(16rem,25vw)_minmax(0,1fr)] lg:overflow-hidden${isHome ? ' home-viewport' : ''}`}>
-        <Sidebar />
-
-        <div
-          data-page-scroll
-          className={`app-main-column min-w-0${isHome ? ' home-main' : ' lg:h-dvh lg:overflow-y-auto'}${isExperience ? ' experience-scroll-container' : ''}`}
-        >
-          {isHome && <Noise />}
-          <MobileHeader isHome={isHome} />
-
-          <div className={`app-desktop-nav sticky top-0 z-20 hidden h-[72px] items-center justify-start border-b border-line bg-cream px-12 lg:flex xl:px-16${isHome ? ' home-desktop-nav' : ''}`}>
-            <TopNav />
+      <div className={`workspace-route-shell${sidebarCollapsed ? ' is-sidebar-collapsed' : ''}`}>
+        <WorkspaceTopbar theme={theme} onToggleTheme={onToggleTheme} />
+        <WorkspaceSidebar
+          collapsed={sidebarCollapsed}
+          onToggle={toggleSidebar}
+          standaloneNavigation={isCaseStudy}
+        />
+        <div className="workspace-route-main">
+          {sidebarCollapsed && <CollapsedWorkspaceHeader onToggle={toggleSidebar} />}
+          <div
+            data-page-scroll
+            className={`app-main-column min-w-0 lg:h-dvh lg:overflow-y-auto${isExperience ? ' experience-scroll-container' : ''}`}
+          >
+            <main id="main" tabIndex={-1} className="outline-none">
+              <div
+                key={pathname}
+                className={`app-page-content animate-page-in${isExperience ? ' experience-page-padding' : ''}${isContact ? ' contact-page-padding' : ''}`}
+              >
+                {outlet}
+              </div>
+            </main>
           </div>
-
-          <main id="main" tabIndex={-1} className={isHome ? 'home-main-content outline-none' : 'outline-none'}>
-            <div
-              key={pathname}
-              className={`app-page-content animate-page-in${isHome ? ' home-page-padding' : ''}${isExperience ? ' experience-page-padding' : ''}${isContact ? ' contact-page-padding' : ''}`}
-            >
-              <Outlet />
-            </div>
-          </main>
         </div>
+        <WorkspaceProperties
+          canvasBackground={canvasBackground}
+          onCanvasBackgroundChange={onCanvasBackgroundChange}
+        />
       </div>
     </>
   );

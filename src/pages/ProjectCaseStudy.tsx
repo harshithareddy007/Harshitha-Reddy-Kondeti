@@ -13,7 +13,13 @@ export function ProjectCaseStudy() {
   const nextProject = projects[(projectIndex + 1) % projects.length];
 
   return (
-    <article className="case-study-page mx-auto max-w-[1040px]">
+    <article
+      id={`case-study-${project.slug}`}
+      data-workspace-layer
+      data-workspace-layer-label={project.title}
+      data-workspace-page-layers
+      className="case-study-page mx-auto max-w-[1040px]"
+    >
       <header className="case-study-header max-w-[70ch]">
         <div className="case-study-title-row">
           <PageHeading>
@@ -39,7 +45,13 @@ export function ProjectCaseStudy() {
 
       <div className="case-study-sections mt-12 md:mt-16">
         {project.caseStudySections.map((section, index) => (
-          <section key={section.title} className="case-study-section">
+          <section
+            key={section.title}
+            id={`case-study-${project.slug}-section-${index + 1}`}
+            data-workspace-layer
+            data-workspace-layer-label={section.title}
+            className="case-study-section"
+          >
             <div className="case-study-section-heading">
               <p className="text-caption font-medium text-red">{String(index + 1).padStart(2, '0')}</p>
               <h2 className="mt-2 text-h3 font-semibold text-ink">{section.title}</h2>

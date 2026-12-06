@@ -1,59 +1,188 @@
 import { site } from '../content/site';
-import { Profile } from '../components/layout/Profile';
-import { SocialLinks } from '../components/layout/SocialLinks';
-import { ButtonLink } from '../components/ui/ButtonLink';
-import { Chip } from '../components/ui/Chip';
+import { Contact } from './Contact';
+import { Experience } from './Experience';
+import { Projects } from './Projects';
 
 export function Home() {
   return (
-    <div className="home-content max-w-[1040px]">
-      <div className="home-hero-copy">
-        <p className="home-heading-script home-entrance home-entrance-tagline mb-2 font-script text-script text-red lg:text-[clamp(2rem,7vh,4.5rem)]">
-          Design should make the next step obvious.
-        </p>
-
-        <h1
-          data-page-heading
-          tabIndex={-1}
-          className="home-heading-title home-entrance home-entrance-heading text-hero font-bold text-balance text-ink outline-none lg:text-[clamp(2rem,6.5vh,4rem)]"
-        >
-          <span className="whitespace-nowrap">UI/UX</span> Designer
-        </h1>
-
-        <div className="home-intro home-entrance home-entrance-intro mt-8 max-w-[62ch] text-lead lg:mt-[clamp(1rem,3vh,2rem)]">
-          <p>I think about what people need, what they see, and what they should do next.</p>
-          <p>
-            I bring these pieces together through user research, thoughtful flows and interfaces that make digital
-            experiences easier to understand and use.
+    <div
+      id="portfolio-page-layers"
+      className="workspace-home"
+      data-workspace-page-layers
+    >
+      <section
+        id="identity"
+        className="workspace-home-section workspace-home-identity"
+        data-workspace-layer
+        data-workspace-layer-label="Identity"
+        data-workspace-section
+      >
+        <div className="workspace-home-content">
+          <h1
+            id="identity-name"
+            className="workspace-home-name"
+            data-workspace-layer
+            data-workspace-layer-label={site.name}
+            data-page-heading
+            tabIndex={-1}
+          >
+            {site.name}
+          </h1>
+          <p
+            id="identity-role"
+            className="workspace-home-role"
+            data-workspace-layer
+            data-workspace-layer-label={site.role}
+          >
+            {site.role}
           </p>
         </div>
-
-        <div className="home-actions home-entrance home-entrance-actions mt-8 flex flex-wrap gap-4 lg:mt-[clamp(1rem,3vh,2rem)]">
-          <ButtonLink to="/projects">Explore My Work</ButtonLink>
-        </div>
-      </div>
-
-      <div className="home-tools home-entrance home-entrance-tools">
-        <p id="tools-label" className="text-caption text-ink-muted">
-          MY CREATIVE TOOLKIT
-        </p>
-        <ul aria-labelledby="tools-label" className="mt-3 flex flex-wrap gap-2 lg:mt-[clamp(0.5rem,1.5vh,0.75rem)]">
-          {site.tools.map((tool) => (
-            <li key={tool}>
-              <Chip>{tool}</Chip>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      {/* Below lg the sidebar is hidden, so the profile moves below the homepage content. */}
-      <section
-        aria-label="Profile"
-        className="home-mobile-profile on-red mt-8 rounded-card bg-red p-5 text-cream lg:hidden"
-      >
-        <Profile compact />
-        <SocialLinks className="mt-3" />
       </section>
+
+      <section
+        id="main-introduction"
+        className="workspace-home-section workspace-home-introduction"
+        data-workspace-layer
+        data-workspace-layer-label="Main Introduction"
+        data-workspace-section
+      >
+        <div className="workspace-home-content">
+          <h2
+            id="main-introduction-headline"
+            className="workspace-home-headline"
+            data-workspace-layer
+            data-workspace-layer-label="Design should make the next step obvious."
+          >
+            Design should make the next step obvious.
+          </h2>
+          <div
+            id="main-introduction-copy"
+            className="workspace-home-intro"
+            data-workspace-layer
+            data-workspace-layer-label="Introduction"
+          >
+            <p>
+              I&apos;m interested in understanding people, simplifying complexity, and turning
+              ideas into digital experiences that feel intuitive.
+            </p>
+            <p>
+              I bring together research, thoughtful user flows, and visual design to create
+              interfaces that help people move forward with clarity.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section
+        id="selected-work"
+        className="workspace-home-section workspace-home-projects"
+        data-workspace-layer
+        data-workspace-layer-label="Selected Work"
+        data-workspace-section
+      >
+        <Projects />
+      </section>
+
+      <section
+        id="why-uiux"
+        className="workspace-home-section workspace-home-why"
+        data-workspace-layer
+        data-workspace-layer-label="Why UI/UX Design?"
+        data-workspace-section
+      >
+        <div className="workspace-home-content">
+          <h2 className="workspace-home-section-title">Why UI/UX Design?</h2>
+          <div
+            id="why-uiux-copy"
+            className="workspace-about-copy"
+            data-workspace-layer
+            data-workspace-layer-label="Why UI/UX Design? introduction"
+          >
+            <p>I&apos;ve always enjoyed figuring out how things work and finding ways to make them better.</p>
+            <p>
+              UI/UX design brought together two things I enjoy: logical problem-solving and
+              creative thinking. What interests me most is looking beyond how something looks
+              and understanding how it works for the people using it.
+            </p>
+            <p>
+              For me, good design isn&apos;t just about creating attractive interfaces. It&apos;s
+              about making experiences easier, clearer, and more meaningful.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section
+        id="experience"
+        className="workspace-home-section workspace-home-experience"
+        data-workspace-layer
+        data-workspace-layer-label="Experience"
+        data-workspace-section
+      >
+        <Experience />
+      </section>
+
+      <section
+        id="creative-toolkit"
+        className="workspace-home-section workspace-home-toolkit"
+        data-workspace-layer
+        data-workspace-layer-label="My Creative Toolkit"
+        data-workspace-section
+      >
+        <div className="workspace-home-content">
+          <h2 className="workspace-home-section-title">My Creative Toolkit</h2>
+          <ul className="workspace-tool-list">
+            {site.tools.map((tool) => (
+              <li
+                key={tool}
+                id={`tool-${tool.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
+                data-workspace-layer
+                data-workspace-layer-label={tool}
+              >
+                {tool}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section
+        id="about"
+        className="workspace-home-section workspace-home-about"
+        data-workspace-layer
+        data-workspace-layer-label="A Little About Me"
+        data-workspace-section
+      >
+        <div className="workspace-home-content">
+          <h2 className="workspace-home-section-title">A Little About Me</h2>
+          <div className="workspace-home-about-layout">
+            <div
+              id="about-photo"
+              className="workspace-home-portrait"
+              data-workspace-layer
+              data-workspace-layer-label="Personal photo"
+            >
+              <img src={site.photo} alt={site.name} />
+            </div>
+            <div
+              id="about-introduction"
+              className="workspace-about-copy"
+              data-workspace-layer
+              data-workspace-layer-label="About me"
+            >
+              <p>
+                I&apos;m a third-year CSE student with an interest in problem-solving and DSA.
+              </p>
+              <p>
+                I&apos;m tech-minded, creatively curious, and enjoy exploring ways to make
+                things work better.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <Contact />
     </div>
   );
 }

@@ -29,7 +29,7 @@ export function Projects() {
         });
       },
       {
-        root: window.matchMedia('(min-width: 64rem)').matches ? desktopScroller : null,
+        root: desktopScroller,
         rootMargin: '0px 0px -10% 0px',
         threshold: 0.1,
       },
@@ -40,17 +40,30 @@ export function Projects() {
   }, []);
 
   return (
-    <section className="projects-page mx-auto max-w-[1040px]">
+    <section
+      id="projects-page"
+      data-workspace-layer
+      data-workspace-layer-label="Projects"
+      data-workspace-page-layers
+      className="projects-page mx-auto w-full"
+    >
       <header className="max-w-[62ch]">
-        <PageHeading>Projects</PageHeading>
+        <PageHeading level={2}>Selected Work</PageHeading>
         <p className="mt-5 text-lead text-ink-muted">
-          A selection of project spaces with case studies in progress.
+          A collection of projects where I explore problems, understand user needs, and turn
+          ideas into meaningful experiences.
         </p>
       </header>
 
       <ol ref={projectListRef} className="project-preview-list mt-12 md:mt-16">
         {projects.map((project) => (
-          <li key={project.slug} className="project-preview-item">
+          <li
+            key={project.slug}
+            id={`project-${project.slug}`}
+            data-workspace-layer
+            data-workspace-layer-label={project.title}
+            className="project-preview-item"
+          >
             <Link
               to={`/projects/${project.slug}`}
               className="project-preview-link rounded-control focus-visible:outline-offset-4"

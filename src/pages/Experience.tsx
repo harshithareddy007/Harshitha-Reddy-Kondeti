@@ -72,7 +72,7 @@ export function Experience() {
         });
       },
       {
-        root: window.matchMedia('(min-width: 64rem)').matches ? desktopScroller : null,
+        root: desktopScroller,
         rootMargin: '0px 0px -12% 0px',
         threshold: 0.12,
       },
@@ -87,14 +87,10 @@ export function Experience() {
     const timeline = timelineRef.current;
     if (!timeline) return;
 
-    const desktopViewport = window.matchMedia('(min-width: 64rem)');
     const updateIndicator = () => {
-      const usesDesktopScroller = desktopViewport.matches && desktopScroller;
-      const scrollTop = usesDesktopScroller ? desktopScroller.scrollTop : window.scrollY;
-      const scrollHeight = usesDesktopScroller
-        ? desktopScroller.scrollHeight
-        : document.documentElement.scrollHeight;
-      const clientHeight = usesDesktopScroller ? desktopScroller.clientHeight : window.innerHeight;
+      const scrollTop = desktopScroller ? desktopScroller.scrollTop : window.scrollY;
+      const scrollHeight = desktopScroller ? desktopScroller.scrollHeight : document.documentElement.scrollHeight;
+      const clientHeight = desktopScroller ? desktopScroller.clientHeight : window.innerHeight;
       const maxScroll = scrollHeight - clientHeight;
 
       setShowScrollIndicator(maxScroll > 1 && scrollTop < maxScroll - 2);
@@ -119,8 +115,7 @@ export function Experience() {
 
   const scrollDown = () => {
     const desktopScroller = document.querySelector<HTMLElement>('[data-page-scroll]');
-    const scrollTarget =
-      window.matchMedia('(min-width: 64rem)').matches ? desktopScroller : null;
+    const scrollTarget = desktopScroller;
     const behavior: ScrollBehavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       ? 'auto'
       : 'smooth';
@@ -135,50 +130,76 @@ export function Experience() {
 
   return (
     <>
-      <section className="experience-page mx-auto max-w-[1040px]">
+      <section
+        id="experience-page"
+        data-workspace-layer
+        data-workspace-layer-label="Experience"
+        data-workspace-page-layers
+        className="experience-page mx-auto w-full"
+      >
         <header className="max-w-[62ch]">
-          <PageHeading>Experience</PageHeading>
+          <PageHeading level={2}>Experience</PageHeading>
           <p className="mt-5 text-lead text-ink-muted">
             Hands-on design work and early experiences that shaped how I approach UI/UX.
           </p>
         </header>
 
         <ol ref={timelineRef} className="experience-timeline mt-12 md:mt-16">
-          {experiences.map((experience) => (
-            <li
-              key={experience.company}
-              className={`experience-timeline-item${experience.featured ? ' experience-timeline-item-featured' : ''}`}
-            >
-              <div className="experience-timeline-rail" aria-hidden="true">
-                <span className="experience-timeline-marker" />
-                <span className="experience-timeline-line" />
-              </div>
+          {experiences.map((experience) => {
+            const layerId = `experience-${experience.company.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+            return (
+              <li
+                key={experience.company}
+                id={layerId}
+                data-workspace-layer
+                data-workspace-layer-label={`${experience.role} — ${experience.company}`}
+                className={`experience-timeline-item${experience.featured ? ' experience-timeline-item-featured' : ''}`}
+              >
+                <div className="experience-timeline-rail" aria-hidden="true">
+                  <span className="experience-timeline-marker" />
+                  <span className="experience-timeline-line" />
+                </div>
 
-              <article className="experience-entry">
-                <div className="experience-entry-heading">
-                  <div className="experience-reveal experience-entry-title">
-                    <h2 className="text-h3 font-semibold text-ink">{experience.role}</h2>
-                    <div className="experience-company-line mt-1">
-                      <p className="text-lead font-medium text-red">{experience.company}</p>
-                      <span className="experience-mode">{experience.mode}</span>
+                <article className="experience-entry">
+                  <div className="experience-entry-heading">
+                    <div className="experience-reveal experience-entry-title">
+                      <h2
+                        id={`${layerId}-role`}
+                        data-workspace-layer
+                        data-workspace-layer-label={experience.role}
+                        className="text-h3 font-semibold text-ink"
+                      >
+                        {experience.role}
+                      </h2>
+                      <div className="experience-company-line mt-1">
+                        <p
+                          id={`${layerId}-company`}
+                          data-workspace-layer
+                          data-workspace-layer-label={experience.company}
+                          className="text-lead font-medium text-red"
+                        >
+                          {experience.company}
+                        </p>
+                        <span className="experience-mode">{experience.mode}</span>
+                      </div>
                     </div>
+                    <p className="experience-reveal experience-entry-duration text-ui font-medium text-ink-muted">
+                      {experience.duration}
+                    </p>
                   </div>
-                  <p className="experience-reveal experience-entry-duration text-ui font-medium text-ink-muted">
-                    {experience.duration}
-                  </p>
-                </div>
 
-                <div className="experience-reveal experience-entry-copy mt-4 max-w-[68ch] text-ui leading-relaxed text-ink-muted">
-                  <p>{experience.description}</p>
-                  <ul className="mt-2 list-disc space-y-1.5 pl-5">
-                    {experience.details.map((detail) => (
-                      <li key={detail}>{detail}</li>
-                    ))}
-                  </ul>
-                </div>
-              </article>
-            </li>
-          ))}
+                  <div className="experience-reveal experience-entry-copy mt-4 max-w-[68ch] text-ui leading-relaxed text-ink-muted">
+                    <p>{experience.description}</p>
+                    <ul className="mt-2 list-disc space-y-1.5 pl-5">
+                      {experience.details.map((detail) => (
+                        <li key={detail}>{detail}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </article>
+              </li>
+            );
+          })}
         </ol>
       </section>
 

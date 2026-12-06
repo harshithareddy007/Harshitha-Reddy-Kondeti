@@ -8,10 +8,22 @@ const emailAddress = emailHref?.slice('mailto:'.length).split('?')[0] || null;
 
 export function Contact() {
   return (
-    <section className="contact-page mx-auto max-w-[1040px]">
-      <header className="contact-intro">
+    <section
+      id="contact-page"
+      data-workspace-layer
+      data-workspace-layer-label="Contact"
+      data-workspace-section
+      data-workspace-page-layers
+      className="contact-page mx-auto w-full"
+    >
+      <header
+        id="contact-intro"
+        data-workspace-layer
+        data-workspace-layer-label="Have a project in mind?"
+        className="contact-intro"
+      >
         <p className="contact-reveal contact-label text-caption font-semibold text-red">GET IN TOUCH</p>
-        <PageHeading>
+        <PageHeading level={2}>
           <span className="contact-reveal contact-heading text-balance">Have a project in mind?</span>
         </PageHeading>
         <p className="contact-reveal contact-description mt-6 max-w-[62ch] text-lead text-ink-muted">
@@ -20,7 +32,13 @@ export function Contact() {
         </p>
       </header>
 
-      <section aria-labelledby="contact-email-heading" className="contact-email-area contact-reveal">
+      <section
+        id="contact-email"
+        data-workspace-layer
+        data-workspace-layer-label="Let’s start a conversation."
+        aria-labelledby="contact-email-heading"
+        className="contact-email-area contact-reveal"
+      >
         <div className="contact-email-copy">
           <h2 id="contact-email-heading" className="text-h3 font-semibold text-ink">
             Let&apos;s start a conversation.
@@ -42,7 +60,28 @@ export function Contact() {
         )}
       </section>
 
-      <footer className="contact-closing contact-reveal">
+      <ul
+        id="contact-social-links"
+        data-workspace-layer
+        data-workspace-layer-label="Social links"
+        className="contact-social-links"
+      >
+        {site.socials.filter(({ id }) => id !== 'email').map(({ id, label, href }) => (
+          <li key={id}>
+            <a href={href} target="_blank" rel="noopener noreferrer">
+              {label}
+              <span aria-hidden="true">↗</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+
+      <footer
+        id="contact-closing"
+        data-workspace-layer
+        data-workspace-layer-label="Good design starts with a conversation."
+        className="contact-closing contact-reveal"
+      >
         <p className="text-h3 font-medium text-ink">Good design starts with a conversation.</p>
         <p className="mt-2 text-ui text-ink-muted">
           Open to UI/UX design opportunities and creative collaborations.
