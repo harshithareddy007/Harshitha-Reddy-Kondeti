@@ -29,6 +29,8 @@ export interface SiteConfig {
   photo: string;
   /** Public path for the resume PDF. */
   resumeUrl: string;
+  /** Deployed production URL used by the Share dialog. */
+  portfolioUrl: string;
 }
 
 export const site: SiteConfig = {
@@ -56,6 +58,7 @@ export const site: SiteConfig = {
   ],
   photo: '/images/profile.jpg',
   resumeUrl: '/resume.pdf',
+  portfolioUrl: 'https://example.com/portfolio',
 };
 
 export function titleFor(pathname: string): string {

@@ -10,7 +10,7 @@ import { NotFound } from './pages/NotFound';
 import { ProjectCaseStudy } from './pages/ProjectCaseStudy';
 import { Projects } from './pages/Projects';
 
-const defaultCanvasBackground = '#f5f5f5';
+const defaultCanvasBackground = '#ffffff';
 
 export default function App() {
   const [isLoading, setIsLoading] = useState(true);
@@ -25,7 +25,7 @@ export default function App() {
     <div
       className="portfolio-app"
       data-editor-theme={theme}
-      style={{ '--workspace-canvas-background': canvasBackground } as CSSProperties}
+      style={{ '--portfolio-page-background': canvasBackground } as CSSProperties}
       aria-busy={isLoading}
     >
       <div aria-hidden={isLoading} inert={isLoading}>

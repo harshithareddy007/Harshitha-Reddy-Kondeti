@@ -140,62 +140,12 @@ function scrollToLayer(id: string, behavior: ScrollBehavior) {
   });
 }
 
-function HomeIcon() {
-  return <><path d="m3 10 9-7 9 7" /><path d="M5 9v11h14V9M9 20v-6h6v6" /></>;
-}
-
-function ProjectsIcon() {
-  return (
-    <>
-      <rect x="3" y="3" width="8" height="8" rx="1" />
-      <rect x="13" y="3" width="8" height="8" rx="1" />
-      <rect x="3" y="13" width="8" height="8" rx="1" />
-      <rect x="13" y="13" width="8" height="8" rx="1" />
-    </>
-  );
-}
-
-function ExperienceIcon() {
-  return <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>;
-}
-
-function IntroductionIcon() {
-  return <><path d="M5 6h14M5 12h14M5 18h9" /><path d="m17 16 2 2 3-4" /></>;
-}
-
-function ToolkitIcon() {
-  return <><path d="m12 3 2.2 5.3L20 10.5l-5.8 2.2L12 18l-2.2-5.3L4 10.5l5.8-2.2L12 3Z" /><path d="m19 16 .9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16Z" /></>;
-}
-
-function AboutIcon() {
-  return <><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></>;
-}
-
-function ContactIcon() {
-  return <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></>;
-}
-
-function PageIcon({ pageId }: { pageId: PageId }) {
-  const icon = {
-    identity: <HomeIcon />,
-    introduction: <IntroductionIcon />,
-    projects: <ProjectsIcon />,
-    why: <ExperienceIcon />,
-    experience: <ExperienceIcon />,
-    toolkit: <ToolkitIcon />,
-    about: <AboutIcon />,
-    contact: <ContactIcon />,
-  }[pageId];
-
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {icon}
-    </svg>
-  );
-}
-
 function SearchIcon() {
   return <><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></>;
+}
+
+function PlusIcon() {
+  return <path d="M12 5v14M5 12h14" />;
 }
 
 function PanelIcon({ collapsed }: { collapsed: boolean }) {
@@ -213,8 +163,8 @@ function ChevronIcon({ expanded }: { expanded: boolean }) {
 
 function LayerIcon({ isGroup }: { isGroup: boolean }) {
   return isGroup
-    ? <><rect x="3.5" y="4" width="17" height="16" rx="2" /><path d="M8 4v16" /></>
-    : <><rect x="5" y="5" width="14" height="14" rx="1" /><path d="M8 8h8M8 11h8" /></>;
+    ? <path d="M8 3.5v17M16 3.5v17M3.5 8h17M3.5 16h17" />
+    : <rect x="4.5" y="4.5" width="15" height="15" rx="2" />;
 }
 
 function CollapseAllIcon() {
@@ -644,9 +594,26 @@ export function WorkspaceSidebar({
           <div className="workspace-panel-heading">
             <h2>Pages</h2>
             <div className="workspace-panel-actions">
-              <button type="button" aria-label={searchOpen ? 'Close search' : 'Search pages and layers'} aria-expanded={searchOpen} onClick={toggleSearch} className={`workspace-icon-button${searchOpen ? ' is-active' : ''}`}>
+              <button
+                type="button"
+                aria-label={searchOpen ? 'Close search' : 'Search pages and layers'}
+                aria-expanded={searchOpen}
+                onClick={toggleSearch}
+                className={`workspace-icon-button${searchOpen ? ' is-active' : ''}`}
+              >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
                   <SearchIcon />
+                </svg>
+              </button>
+              <button
+                type="button"
+                disabled
+                aria-label="Portfolio pages are fixed"
+                title="Portfolio pages are fixed"
+                className="workspace-icon-button workspace-add-page-button"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
+                  <PlusIcon />
                 </svg>
               </button>
             </div>
@@ -690,7 +657,6 @@ export function WorkspaceSidebar({
                   className={`workspace-page-link${active ? ' is-active' : ''}`}
                   onClick={() => selectPage(id)}
                 >
-                  <span className="workspace-page-icon"><PageIcon pageId={id} /></span>
                   {label}
                 </button>
               );

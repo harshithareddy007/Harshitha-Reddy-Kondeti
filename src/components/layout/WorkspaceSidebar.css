@@ -33,21 +33,24 @@
 }
 
 .workspace-pages-panel {
-  padding-bottom: 0.5rem;
+  padding-bottom: 0.625rem;
 }
 
 .workspace-layers-panel {
   border-top: 1px solid var(--editor-border);
-  padding-top: 0.25rem;
+  padding-top: 0.45rem;
 }
 
 .workspace-sidebar-header {
   align-items: center;
+  border-bottom: 1px solid var(--editor-border);
   display: flex;
   gap: 0.5rem;
   justify-content: space-between;
+  margin-bottom: 0.25rem;
   min-height: 36px;
   min-width: 0;
+  padding-bottom: 0.5rem;
 }
 
 .workspace-sidebar-identity {
@@ -105,6 +108,11 @@
   opacity: 0.48;
 }
 
+.workspace-add-page-button:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+
 .workspace-icon-button svg {
   height: 16px;
   width: 16px;
@@ -118,13 +126,14 @@
   color: var(--editor-text);
   display: flex;
   font-size: 0.76rem;
+  font-weight: 600;
   letter-spacing: 0;
-  margin: 1.25rem 0 0.35rem;
+  margin: 0.625rem 0 0.35rem;
   padding: 0 0.25rem;
 }
 
 .workspace-pages-panel .workspace-panel-heading {
-  margin-top: 0.5rem;
+  margin-top: 0.375rem;
 }
 
 .workspace-panel-heading h2,
@@ -190,15 +199,17 @@
 .workspace-sidebar-area .workspace-page-link {
   flex: 0 0 auto;
   font-size: 0.76rem;
-  min-height: 32px;
+  min-height: 30px;
+  padding: 0 0.625rem;
 }
 
 .workspace-sidebar-area .workspace-layers-heading {
   color: var(--editor-text);
   display: flex;
   font-size: 0.76rem;
+  font-weight: 600;
   letter-spacing: 0;
-  margin: 0.4rem 0 0.35rem;
+  margin: 0.35rem 0 0.35rem;
   padding: 0 0.25rem;
 }
 
@@ -237,10 +248,11 @@
 
 .workspace-layer-row {
   align-items: center;
-  border-radius: 4px;
+  border-radius: 6px;
   display: flex;
-  min-height: 29px;
-  padding-right: 0.25rem;
+  min-height: 28px;
+  padding-right: 0.35rem;
+  transition: background-color 120ms ease;
 }
 
 .workspace-layer-row:hover:not(.is-selected) {
@@ -248,7 +260,7 @@
 }
 
 .workspace-layer-row.is-selected {
-  background: #e6f4ff;
+  background: var(--editor-page-selected-bg);
 }
 
 .workspace-layer-disclosure,
@@ -310,12 +322,12 @@
 }
 
 .workspace-layer-row.is-selected .workspace-layer-select {
-  color: var(--editor-accent);
-  font-weight: 600;
+  color: var(--editor-text);
+  font-weight: 500;
 }
 
 .workspace-layer-row.is-selected .workspace-layer-select svg {
-  color: var(--editor-accent);
+  color: var(--editor-text);
 }
 
 .workspace-search-empty {
