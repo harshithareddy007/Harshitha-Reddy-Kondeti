@@ -1,70 +1,209 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { PointerEvent, ReactNode } from 'react';
+import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { site } from '../../content/site';
+import { projects } from '../../content/projects';
 import { CollapsedWorkspaceHeader, WorkspaceSidebar } from './WorkspaceSidebar';
+
+export type InspectorTab = 'design' | 'prototype';
+
+function InspectorSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="workspace-inspector-section">
+      <h2>{title}</h2>
+      {children}
+    </section>
+  );
+}
 
 export function WorkspaceProperties({
   canvasBackground,
   onCanvasBackgroundChange,
+  activeTab,
+  onTabChange,
 }: {
   canvasBackground: string;
   onCanvasBackgroundChange: (color: string) => void;
+  activeTab: InspectorTab;
+  onTabChange: (tab: InspectorTab) => void;
 }) {
-  const contactLinks = site.socials;
+  const handleTabKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    let nextTab: InspectorTab | null = null;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown' || event.key === 'End') {
+      nextTab = 'prototype';
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp' || event.key === 'Home') {
+      nextTab = 'design';
+    }
+
+    if (!nextTab) return;
+    event.preventDefault();
+    onTabChange(nextTab);
+    document.getElementById(`inspector-${nextTab}-tab`)?.focus();
+  };
 
   return (
     <aside aria-label="Design properties" className="workspace-inspector">
-      <div className="workspace-inspector-tabs" aria-label="Inspector tabs">
-        <span className="is-selected">Design</span>
-        <span>Prototype</span>
+      <div className="workspace-inspector-tabs" role="tablist" aria-label="Inspector tabs">
+        <button
+          id="inspector-design-tab"
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'design'}
+          aria-controls="inspector-design-panel"
+          className={activeTab === 'design' ? 'is-selected' : ''}
+          tabIndex={activeTab === 'design' ? 0 : -1}
+          onClick={() => onTabChange('design')}
+          onKeyDown={handleTabKeyDown}
+        >
+          Design
+        </button>
+        <button
+          id="inspector-prototype-tab"
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'prototype'}
+          aria-controls="inspector-prototype-panel"
+          className={activeTab === 'prototype' ? 'is-selected' : ''}
+          tabIndex={activeTab === 'prototype' ? 0 : -1}
+          onClick={() => onTabChange('prototype')}
+          onKeyDown={handleTabKeyDown}
+        >
+          Prototype
+        </button>
       </div>
 
-      <section className="workspace-inspector-section">
-        <h2>Page</h2>
-        <div className="workspace-color-row">
-          <input
-            type="color"
-            className="workspace-color-swatch"
-            aria-label="Page canvas color"
-            value={canvasBackground}
-            onChange={(event) => onCanvasBackgroundChange(event.currentTarget.value)}
-          />
-          <span>{canvasBackground.toUpperCase()}</span>
-          <span className="workspace-color-opacity">100%</span>
+      {activeTab === 'design' ? (
+        <div
+          id="inspector-design-panel"
+          role="tabpanel"
+          aria-labelledby="inspector-design-tab"
+          className="workspace-inspector-content"
+        >
+          <InspectorSection title="Page">
+            <label className="workspace-color-row">
+              <input
+                type="color"
+                className="workspace-color-swatch"
+                aria-label="Page canvas color"
+                value={canvasBackground}
+                onChange={(event) => onCanvasBackgroundChange(event.currentTarget.value)}
+              />
+              <span className="workspace-color-value">{canvasBackground.toUpperCase()}</span>
+              <span className="workspace-color-opacity">100%</span>
+            </label>
+          </InspectorSection>
+
+          <InspectorSection title="Contact">
+            <ul className="workspace-property-links">
+              {site.socials.map(({ id, label, href }) => (
+                <li key={id}>
+                  <a
+                    href={href}
+                    {...(id === 'email' ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
+                  >
+                    <span>{label}</span>
+                    <span aria-hidden="true" className="workspace-link-arrow">↗</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </InspectorSection>
+
+          <InspectorSection title="Social Links">
+            <p className="workspace-export-note">
+              Configured profiles are listed in Contact above to keep each destination in one place.
+            </p>
+          </InspectorSection>
+
+          <InspectorSection title="Resume">
+            {site.resumeUrl ? (
+              <ul className="workspace-property-links">
+                <li>
+                  <a href={site.resumeUrl} target="_blank" rel="noopener noreferrer">
+                    <span>Open resume PDF</span>
+                    <span aria-hidden="true" className="workspace-link-arrow">↗</span>
+                  </a>
+                </li>
+              </ul>
+            ) : (
+              <p className="workspace-export-note">Resume is not available.</p>
+            )}
+          </InspectorSection>
+
+          <InspectorSection title="Export">
+            <p className="workspace-export-note">Export is not available for this portfolio.</p>
+          </InspectorSection>
         </div>
-      </section>
+      ) : (
+        <div
+          id="inspector-prototype-panel"
+          role="tabpanel"
+          aria-labelledby="inspector-prototype-tab"
+          className="workspace-inspector-content"
+        >
+          <InspectorSection title="Section Navigation">
+            <p className="workspace-export-note">
+              Pages shortcuts smoothly scroll to their matching canvas sections. Reduced-motion preferences are respected.
+            </p>
+          </InspectorSection>
 
-      <section className="workspace-inspector-section">
-        <h2>Contact</h2>
-        <ul className="workspace-property-links">
-          {contactLinks.map(({ id, label, href }) => (
-            <li key={id}>
-              <a href={href} {...(id === 'email' ? {} : { target: '_blank', rel: 'noopener noreferrer' })}>
-                <span>{label}</span>
-                <span aria-hidden="true" className="workspace-link-arrow">↗</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
+          <InspectorSection title="Button and Link Destinations">
+            <ul className="workspace-property-links workspace-destination-links">
+              <li>
+                <Link to="/">
+                  <span>Portfolio title</span>
+                  <code>/</code>
+                </Link>
+              </li>
+              {projects.map(({ slug, title }) => (
+                <li key={slug}>
+                  <Link to={`/projects/${slug}`}>
+                    <span>{title}</span>
+                    <code>/projects/{slug}</code>
+                  </Link>
+                </li>
+              ))}
+              {site.socials.map(({ id, label, href }) => (
+                <li key={id}>
+                  <a
+                    href={href}
+                    {...(id === 'email' ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
+                  >
+                    <span>{label}</span>
+                    <code>{href.replace(/^https?:\/\//, '')}</code>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </InspectorSection>
 
-      <section className="workspace-inspector-section">
-        <h2>Links</h2>
-        <ul className="workspace-property-links">
-          <li><Link to="/"><span>Portfolio</span><span aria-hidden="true" className="workspace-link-arrow">↗</span></Link></li>
-          <li>
-            <a href={site.resumeUrl} target="_blank" rel="noopener noreferrer">
-              <span>Resume</span><span aria-hidden="true" className="workspace-link-arrow">↗</span>
-            </a>
-          </li>
-        </ul>
-      </section>
+          <InspectorSection title="Hover and Interaction States">
+            <p className="workspace-export-note">
+              Links and buttons show pointer and hover feedback. Project previews gently scale and their arrows move on hover.
+            </p>
+          </InspectorSection>
 
-      <section className="workspace-inspector-section">
-        <h2>Export</h2>
-        <p className="workspace-export-note">No export preset selected</p>
-      </section>
+          <InspectorSection title="Scroll Behaviour">
+            <p className="workspace-export-note">
+              The canvas scrolls vertically. Middle-mouse drag and Space + left-drag pan the workspace.
+            </p>
+          </InspectorSection>
+
+          <InspectorSection title="External Link Behaviour">
+            <ul className="workspace-property-details">
+              <li><span>Case studies</span><span>Same tab</span></li>
+              <li><span>Profile and resume links</span><span>New tab</span></li>
+              <li><span>Email</span><span>Mail app</span></li>
+            </ul>
+          </InspectorSection>
+
+          <InspectorSection title="Preview Interactions">
+            <p className="workspace-export-note">
+              There is no separate preview mode. Test the existing interactions directly on the portfolio canvas.
+            </p>
+          </InspectorSection>
+        </div>
+      )}
     </aside>
   );
 }
@@ -220,6 +359,8 @@ export function WorkspaceShell({
   onToggleTheme,
   canvasBackground,
   onCanvasBackgroundChange,
+  inspectorTab,
+  onInspectorTabChange,
 }: {
   children: ReactNode;
   initialSectionId: string;
@@ -229,6 +370,8 @@ export function WorkspaceShell({
   onToggleTheme: () => void;
   canvasBackground: string;
   onCanvasBackgroundChange: (color: string) => void;
+  inspectorTab: InspectorTab;
+  onInspectorTabChange: (tab: InspectorTab) => void;
 }) {
   const canvasRef = useRef<HTMLElement>(null);
   const panStartRef = useRef<{
@@ -473,6 +616,8 @@ export function WorkspaceShell({
       <WorkspaceProperties
         canvasBackground={canvasBackground}
         onCanvasBackgroundChange={onCanvasBackgroundChange}
+        activeTab={inspectorTab}
+        onTabChange={onInspectorTabChange}
       />
     </div>
   );

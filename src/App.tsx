@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/layout/AppShell';
@@ -10,31 +10,16 @@ import { NotFound } from './pages/NotFound';
 import { ProjectCaseStudy } from './pages/ProjectCaseStudy';
 import { Projects } from './pages/Projects';
 
-const themeStorageKey = 'portfolio-workspace-theme';
-const canvasBackgroundStorageKey = 'portfolio-canvas-background';
 const defaultCanvasBackground = '#f5f5f5';
 
 export default function App() {
   const [isLoading, setIsLoading] = useState(true);
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => (
-    window.localStorage.getItem(themeStorageKey) === 'dark' ? 'dark' : 'light'
-  ));
-  const [canvasBackground, setCanvasBackground] = useState(() => {
-    const storedColor = window.localStorage.getItem(canvasBackgroundStorageKey);
-    return storedColor && /^#[\da-f]{6}$/i.test(storedColor) ? storedColor : defaultCanvasBackground;
-  });
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
+  const [canvasBackground, setCanvasBackground] = useState(defaultCanvasBackground);
   const completeLoading = useCallback(() => setIsLoading(false), []);
   const toggleTheme = useCallback(() => {
     setTheme((currentTheme) => currentTheme === 'light' ? 'dark' : 'light');
   }, []);
-
-  useEffect(() => {
-    window.localStorage.setItem(themeStorageKey, theme);
-  }, [theme]);
-
-  useEffect(() => {
-    window.localStorage.setItem(canvasBackgroundStorageKey, canvasBackground);
-  }, [canvasBackground]);
 
   return (
     <div

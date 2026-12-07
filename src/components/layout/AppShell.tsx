@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useOutlet } from 'react-router-dom';
 import { useRouteEffects } from '../../hooks/useRouteEffects';
 import { SkipLink } from './SkipLink';
-import { WorkspaceProperties, WorkspaceShell, WorkspaceTopbar } from './WorkspaceShell';
+import { WorkspaceProperties, WorkspaceShell, WorkspaceTopbar, type InspectorTab } from './WorkspaceShell';
 import { CollapsedWorkspaceHeader, WorkspaceSidebar } from './WorkspaceSidebar';
 import { Home } from '../../pages/Home';
 
@@ -41,6 +41,7 @@ export function AppShell({
   const [sidebarCollapsed, setSidebarCollapsed] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(max-width: 760px)').matches,
   );
+  const [inspectorTab, setInspectorTab] = useState<InspectorTab>('design');
   const toggleSidebar = useCallback(() => setSidebarCollapsed((collapsed) => !collapsed), []);
 
   useEffect(() => {
@@ -65,6 +66,8 @@ export function AppShell({
           onToggleTheme={onToggleTheme}
           canvasBackground={canvasBackground}
           onCanvasBackgroundChange={onCanvasBackgroundChange}
+          inspectorTab={inspectorTab}
+          onInspectorTabChange={setInspectorTab}
         >
           <Home />
         </WorkspaceShell>
@@ -101,6 +104,8 @@ export function AppShell({
         <WorkspaceProperties
           canvasBackground={canvasBackground}
           onCanvasBackgroundChange={onCanvasBackgroundChange}
+          activeTab={inspectorTab}
+          onTabChange={setInspectorTab}
         />
       </div>
     </>
