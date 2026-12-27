@@ -1,10 +1,183 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent, ReactNode } from 'react';
+import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, PointerEvent, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { site } from '../../content/site';
 import { CollapsedWorkspaceHeader, WorkspaceSidebar } from './WorkspaceSidebar';
 
 export type InspectorTab = 'design' | 'prototype';
+
+type InspectedLayerInfo =
+  | {
+      kind: 'text';
+      id: string;
+      label: string;
+      width: number;
+      height: number;
+      fontFamily: string;
+      fontSize: string;
+      fontWeight: string;
+      lineHeight: string;
+      letterSpacing: string;
+      textAlign: string;
+      colorHex: string;
+      colorOpacity: number;
+    }
+  | {
+      kind: 'image';
+      id: string;
+      label: string;
+      width: number;
+      height: number;
+      aspectRatio: string;
+      objectFit: string;
+      objectPosition: string;
+      naturalSize: string;
+    }
+  | {
+      kind: 'container';
+      id: string;
+      label: string;
+      width: number;
+      height: number;
+      backgroundHex: string;
+      backgroundOpacity: number;
+      padding: string;
+      display: string;
+      gap: string;
+    };
+
+function formatPxValue(raw: string): string {
+  if (!raw || raw === 'normal' || raw === 'auto') return raw || 'Auto';
+  const match = /^(-?\d+(?:\.\d+)?)px$/.exec(raw.trim());
+  if (!match) return raw;
+  const num = Number(match[1]);
+  return Number.isInteger(num) ? `${num}px` : `${Number(num.toFixed(1))}px`;
+}
+
+function parseCssColor(raw: string): { hex: string; opacity: number } {
+  const match = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)$/i.exec(raw.trim());
+  if (!match) return { hex: raw || 'None', opacity: 100 };
+  const r = Number(match[1]);
+  const g = Number(match[2]);
+  const b = Number(match[3]);
+  const a = match[4] !== undefined ? Number(match[4]) : 1;
+  if (a === 0) return { hex: 'Transparent', opacity: 0 };
+  const hex = `#${[r, g, b].map((c) => c.toString(16).padStart(2, '0')).join('').toUpperCase()}`;
+  return { hex, opacity: Math.round(a * 100) };
+}
+
+function formatFontFamilyName(raw: string): string {
+  const first = raw.split(',')[0]?.trim() ?? raw;
+  return first.replace(/^["']|["']$/g, '') || 'System UI';
+}
+
+function formatPadding(style: CSSStyleDeclaration): string {
+  const top = formatPxValue(style.paddingTop);
+  const right = formatPxValue(style.paddingRight);
+  const bottom = formatPxValue(style.paddingBottom);
+  const left = formatPxValue(style.paddingLeft);
+  if (top === right && right === bottom && bottom === left) return top;
+  if (top === bottom && left === right) return `${top} ${right}`;
+  return `${top} ${right} ${bottom} ${left}`;
+}
+
+function getLayerDisplayLabel(element: HTMLElement): string {
+  const explicit = element.dataset.workspaceLayerLabel?.trim();
+  if (explicit) return explicit;
+  const aria = element.getAttribute('aria-label')?.trim();
+  if (aria) return aria;
+  return element.id;
+}
+
+function classifyLayerElement(element: HTMLElement): 'image' | 'text' | 'container' {
+  if (element.tagName === 'IMG') return 'image';
+  if (element.children.length === 1 && element.firstElementChild?.tagName === 'IMG') return 'image';
+  if (
+    !element.querySelector('[data-workspace-layer]') &&
+    !element.querySelector('img, video, svg') &&
+    element.matches('h1, h2, h3, h4, h5, h6, p, span, a, label, li, div') &&
+    !element.matches('section, header, footer, ul, ol')
+  ) {
+    return 'text';
+  }
+  return 'container';
+}
+
+function inspectLayerElement(element: HTMLElement): InspectedLayerInfo {
+  const rect = element.getBoundingClientRect();
+  const width = Math.round(rect.width);
+  const height = Math.round(rect.height);
+  const label = getLayerDisplayLabel(element);
+  const kind = classifyLayerElement(element);
+
+  if (kind === 'image') {
+    const img = element.tagName === 'IMG'
+      ? (element as HTMLImageElement)
+      : element.querySelector<HTMLImageElement>('img');
+    const wrapperStyle = window.getComputedStyle(element);
+    const imgStyle = img ? window.getComputedStyle(img) : wrapperStyle;
+    const rawAspect = wrapperStyle.aspectRatio;
+    const computedRatio = rawAspect && rawAspect !== 'auto'
+      ? rawAspect
+      : height > 0
+        ? `${Number((width / height).toFixed(2))}`
+        : 'Auto';
+    return {
+      kind: 'image',
+      id: element.id,
+      label,
+      width,
+      height,
+      aspectRatio: computedRatio,
+      objectFit: imgStyle.objectFit || 'fill',
+      objectPosition: imgStyle.objectPosition || '50% 50%',
+      naturalSize: img && img.naturalWidth ? `${img.naturalWidth} × ${img.naturalHeight}px` : '—',
+    };
+  }
+
+  if (kind === 'text') {
+    const textSample = element.querySelector<HTMLElement>('p, h1, h2, h3, h4, span') ?? element;
+    const textStyle = window.getComputedStyle(textSample);
+    const { hex, opacity } = parseCssColor(textStyle.color);
+    return {
+      kind: 'text',
+      id: element.id,
+      label,
+      width,
+      height,
+      fontFamily: formatFontFamilyName(textStyle.fontFamily),
+      fontSize: formatPxValue(textStyle.fontSize),
+      fontWeight: textStyle.fontWeight || '400',
+      lineHeight: formatPxValue(textStyle.lineHeight),
+      letterSpacing: textStyle.letterSpacing === 'normal' ? '0px' : formatPxValue(textStyle.letterSpacing),
+      textAlign: textStyle.textAlign || 'left',
+      colorHex: hex,
+      colorOpacity: opacity,
+    };
+  }
+
+  const style = window.getComputedStyle(element);
+  const { hex, opacity } = parseCssColor(style.backgroundColor);
+  const innerContent = element.matches('.workspace-home-section') && element.firstElementChild instanceof HTMLElement
+    ? window.getComputedStyle(element.firstElementChild)
+    : null;
+  const ownPadding = formatPadding(style);
+  const effectivePadding = ownPadding === '0px' && innerContent ? formatPadding(innerContent) : ownPadding;
+  const gapValue = style.gap && style.gap !== 'normal' ? formatPxValue(style.gap) : '0px';
+
+  return {
+    kind: 'container',
+    id: element.id,
+    label,
+    width,
+    height,
+    backgroundHex: hex,
+    backgroundOpacity: opacity,
+    padding: effectivePadding,
+    display: style.display || 'block',
+    gap: gapValue,
+  };
+}
 type HelpTabId =
   | 'essential'
   | 'tools'
@@ -165,7 +338,13 @@ function HelpResourceContent({ topic }: { topic: 'navigation' | 'why' | 'about' 
   }
 }
 
-function WorkspaceHelpWidget() {
+function WorkspaceHelpWidget({
+  showRulers = false,
+  onToggleRulers,
+}: {
+  showRulers?: boolean;
+  onToggleRulers?: () => void;
+}) {
   const overlayRef = useRef<HTMLElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -312,18 +491,42 @@ function WorkspaceHelpWidget() {
             aria-labelledby={`workspace-help-tab-${activeTab}`}
           >
             {selectedCategory ? (
-              <ul className="workspace-help-shortcut-grid">
-                {selectedCategory.items.map((item) => (
-                  <li key={`${selectedCategory.id}-${item.label}`} className="workspace-help-shortcut-item">
-                    <span className="workspace-help-shortcut-label">{item.label}</span>
-                    <span className="workspace-help-keycaps">
-                      {item.keys.map((key) => (
-                        <kbd key={key}>{key}</kbd>
-                      ))}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <>
+                {selectedCategory.id === 'view' && onToggleRulers && (
+                  <div className="workspace-help-view-controls">
+                    <div className="workspace-help-view-toggle-row">
+                      <div className="workspace-help-view-toggle-copy">
+                        <span className="workspace-help-view-toggle-title">Rulers</span>
+                        <span className="workspace-help-view-toggle-desc">
+                          Show horizontal and vertical rulers on the canvas
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={showRulers}
+                        aria-label="Toggle canvas rulers"
+                        className={`workspace-help-switch${showRulers ? ' is-checked' : ''}`}
+                        onClick={onToggleRulers}
+                      >
+                        <span className="workspace-help-switch-thumb" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+                <ul className="workspace-help-shortcut-grid">
+                  {selectedCategory.items.map((item) => (
+                    <li key={`${selectedCategory.id}-${item.label}`} className="workspace-help-shortcut-item">
+                      <span className="workspace-help-shortcut-label">{item.label}</span>
+                      <span className="workspace-help-keycaps">
+                        {item.keys.map((key) => (
+                          <kbd key={key}>{key}</kbd>
+                        ))}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </>
             ) : (
               <HelpResourceContent topic={activeTab as 'navigation' | 'why' | 'about'} />
             )}
@@ -348,17 +551,57 @@ export function WorkspaceProperties({
   onCanvasBackgroundChange,
   activeTab,
   onTabChange,
+  showRulers,
+  onToggleRulers,
 }: {
   canvasBackground: string;
   onCanvasBackgroundChange: (color: string) => void;
   activeTab: InspectorTab;
   onTabChange: (tab: InspectorTab) => void;
+  showRulers?: boolean;
+  onToggleRulers?: () => void;
 }) {
   const [shareOpen, setShareOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [selectedLayer, setSelectedLayer] = useState<InspectedLayerInfo | null>(null);
+  const [isTextEditing, setIsTextEditing] = useState(false);
   const shareButtonRef = useRef<HTMLButtonElement>(null);
   const copyButtonRef = useRef<HTMLButtonElement>(null);
   const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const syncSelectedLayer = (layerId: string | null) => {
+      if (!layerId) {
+        setSelectedLayer(null);
+        return;
+      }
+      const canvas = document.querySelector<HTMLElement>('.workspace-canvas, .workspace-route-main');
+      const target = canvas
+        ? Array.from(canvas.querySelectorAll<HTMLElement>('[data-workspace-layer][id]')).find((el) => el.id === layerId)
+        : null;
+      setSelectedLayer(target ? inspectLayerElement(target) : null);
+    };
+
+    const initialTarget = document.querySelector<HTMLElement>('[data-workspace-layer][id].is-layer-target-selected');
+    syncSelectedLayer(initialTarget?.id ?? null);
+
+    const handleSelectionChange = (event: Event) => {
+      const layerId = (event as CustomEvent<{ layerId: string | null }>).detail?.layerId ?? null;
+      syncSelectedLayer(layerId);
+    };
+
+    const handleTextEditingChange = (event: Event) => {
+      const editingId = (event as CustomEvent<{ layerId: string | null }>).detail?.layerId ?? null;
+      setIsTextEditing(Boolean(editingId));
+    };
+
+    window.addEventListener('workspace:layer-selection-changed', handleSelectionChange);
+    window.addEventListener('workspace:text-editing-changed', handleTextEditingChange);
+    return () => {
+      window.removeEventListener('workspace:layer-selection-changed', handleSelectionChange);
+      window.removeEventListener('workspace:text-editing-changed', handleTextEditingChange);
+    };
+  }, []);
 
   const closeShareModal = useCallback(() => {
     setShareOpen(false);
@@ -477,50 +720,186 @@ export function WorkspaceProperties({
           aria-labelledby="inspector-design-tab"
           className="workspace-inspector-content"
         >
-          <InspectorSection title="Page">
-            <label className="workspace-color-row">
-              <input
-                type="color"
-                className="workspace-color-swatch"
-                aria-label="Page canvas color"
-                value={canvasBackground}
-                onChange={(event) => onCanvasBackgroundChange(event.currentTarget.value)}
-              />
-              <span className="workspace-color-value">{canvasBackground.toUpperCase()}</span>
-              <span className="workspace-color-opacity">100%</span>
-            </label>
-          </InspectorSection>
+          {!selectedLayer ? (
+            <>
+              <InspectorSection title="Page">
+                <label className="workspace-color-row">
+                  <input
+                    type="color"
+                    className="workspace-color-swatch"
+                    aria-label="Page canvas color"
+                    value={canvasBackground}
+                    onChange={(event) => onCanvasBackgroundChange(event.currentTarget.value)}
+                  />
+                  <span className="workspace-color-value">{canvasBackground.toUpperCase()}</span>
+                  <span className="workspace-color-opacity">100%</span>
+                </label>
+              </InspectorSection>
 
-          <InspectorSection title="Contact">
-            <ul className="workspace-property-links">
-              {site.socials.map(({ id, label, href }) => (
-                <li key={id}>
-                  <a
-                    href={href}
-                    {...(id === 'email' ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
-                  >
-                    <span>{label}</span>
-                    <span aria-hidden="true" className="workspace-link-arrow">↗</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </InspectorSection>
+              <InspectorSection title="Contact">
+                <ul className="workspace-property-links">
+                  {site.socials.map(({ id, label, href }) => (
+                    <li key={id}>
+                      <a
+                        href={href}
+                        {...(id === 'email' ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
+                      >
+                        <span>{label}</span>
+                        <span aria-hidden="true" className="workspace-link-arrow">↗</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </InspectorSection>
 
-          <InspectorSection title="Resume">
-            {site.resumeUrl ? (
-              <ul className="workspace-property-links">
-                <li>
-                  <a href={site.resumeUrl} target="_blank" rel="noopener noreferrer">
-                    <span>Open resume PDF</span>
-                    <span aria-hidden="true" className="workspace-link-arrow">↗</span>
-                  </a>
-                </li>
-              </ul>
-            ) : (
-              <p className="workspace-export-note">Resume is not available.</p>
-            )}
-          </InspectorSection>
+              <InspectorSection title="Resume">
+                {site.resumeUrl ? (
+                  <ul className="workspace-property-links">
+                    <li>
+                      <a href={site.resumeUrl} target="_blank" rel="noopener noreferrer">
+                        <span>Open resume PDF</span>
+                        <span aria-hidden="true" className="workspace-link-arrow">↗</span>
+                      </a>
+                    </li>
+                  </ul>
+                ) : (
+                  <p className="workspace-export-note">Resume is not available.</p>
+                )}
+              </InspectorSection>
+            </>
+          ) : selectedLayer.kind === 'text' ? (
+            <>
+              <div className="workspace-inspector-selection-header">
+                <span className="workspace-inspector-selection-name">{selectedLayer.label}</span>
+                <span className="workspace-inspector-selection-badge">
+                  {isTextEditing ? 'Editing text' : 'Text'}
+                </span>
+              </div>
+
+              <InspectorSection title="Typography">
+                <ul className="workspace-property-details">
+                  <li><span>Font</span><span>{selectedLayer.fontFamily}</span></li>
+                  <li><span>Size</span><span>{selectedLayer.fontSize}</span></li>
+                  <li><span>Weight</span><span>{selectedLayer.fontWeight}</span></li>
+                  <li><span>Line height</span><span>{selectedLayer.lineHeight}</span></li>
+                  <li><span>Letter spacing</span><span>{selectedLayer.letterSpacing}</span></li>
+                  <li><span>Align</span><span className="workspace-value-capitalize">{selectedLayer.textAlign}</span></li>
+                </ul>
+              </InspectorSection>
+
+              <InspectorSection title="Fill">
+                <div className="workspace-color-row workspace-color-row--readonly">
+                  <span
+                    className="workspace-color-swatch-readonly"
+                    style={{ backgroundColor: selectedLayer.colorHex === 'Transparent' ? 'transparent' : selectedLayer.colorHex }}
+                    aria-hidden="true"
+                  />
+                  <span className="workspace-color-value">{selectedLayer.colorHex}</span>
+                  <span className="workspace-color-opacity">{selectedLayer.colorOpacity}%</span>
+                </div>
+              </InspectorSection>
+
+              <InspectorSection title="Dimensions">
+                <div className="workspace-dimension-grid">
+                  <div className="workspace-dimension-field">
+                    <span>W</span>
+                    <span>{selectedLayer.width}px</span>
+                  </div>
+                  <div className="workspace-dimension-field">
+                    <span>H</span>
+                    <span>{selectedLayer.height}px</span>
+                  </div>
+                </div>
+              </InspectorSection>
+
+              <div className="workspace-inspector-section">
+                <p className="workspace-export-note">Computed styles (read-only).</p>
+              </div>
+            </>
+          ) : selectedLayer.kind === 'image' ? (
+            <>
+              <div className="workspace-inspector-selection-header">
+                <span className="workspace-inspector-selection-name">{selectedLayer.label}</span>
+                <span className="workspace-inspector-selection-badge">Image</span>
+              </div>
+
+              <InspectorSection title="Dimensions">
+                <div className="workspace-dimension-grid">
+                  <div className="workspace-dimension-field">
+                    <span>W</span>
+                    <span>{selectedLayer.width}px</span>
+                  </div>
+                  <div className="workspace-dimension-field">
+                    <span>H</span>
+                    <span>{selectedLayer.height}px</span>
+                  </div>
+                </div>
+                <ul className="workspace-property-details workspace-property-details--spaced">
+                  <li><span>Aspect ratio</span><span>{selectedLayer.aspectRatio}</span></li>
+                  <li><span>Source size</span><span>{selectedLayer.naturalSize}</span></li>
+                </ul>
+              </InspectorSection>
+
+              <InspectorSection title="Image">
+                <ul className="workspace-property-details">
+                  <li><span>Fit</span><span className="workspace-value-capitalize">{selectedLayer.objectFit}</span></li>
+                  <li><span>Position</span><span>{selectedLayer.objectPosition}</span></li>
+                </ul>
+              </InspectorSection>
+
+              <div className="workspace-inspector-section">
+                <p className="workspace-export-note">Computed styles (read-only).</p>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="workspace-inspector-selection-header">
+                <span className="workspace-inspector-selection-name">{selectedLayer.label}</span>
+                <span className="workspace-inspector-selection-badge">Frame</span>
+              </div>
+
+              <InspectorSection title="Dimensions">
+                <div className="workspace-dimension-grid">
+                  <div className="workspace-dimension-field">
+                    <span>W</span>
+                    <span>{selectedLayer.width}px</span>
+                  </div>
+                  <div className="workspace-dimension-field">
+                    <span>H</span>
+                    <span>{selectedLayer.height}px</span>
+                  </div>
+                </div>
+              </InspectorSection>
+
+              <InspectorSection title="Background">
+                <div className="workspace-color-row workspace-color-row--readonly">
+                  <span
+                    className="workspace-color-swatch-readonly"
+                    style={{
+                      backgroundColor: selectedLayer.backgroundHex === 'Transparent'
+                        ? 'transparent'
+                        : selectedLayer.backgroundHex,
+                    }}
+                    aria-hidden="true"
+                  />
+                  <span className="workspace-color-value">{selectedLayer.backgroundHex}</span>
+                  <span className="workspace-color-opacity">{selectedLayer.backgroundOpacity}%</span>
+                </div>
+              </InspectorSection>
+
+              <InspectorSection title="Layout & Spacing">
+                <ul className="workspace-property-details">
+                  <li><span>Display</span><span className="workspace-value-capitalize">{selectedLayer.display}</span></li>
+                  <li><span>Padding</span><span>{selectedLayer.padding}</span></li>
+                  <li><span>Gap</span><span>{selectedLayer.gap}</span></li>
+                </ul>
+              </InspectorSection>
+
+              <div className="workspace-inspector-section">
+                <p className="workspace-export-note">Computed styles (read-only).</p>
+              </div>
+            </>
+          )}
         </div>
       ) : (
         <div
@@ -645,7 +1024,7 @@ export function WorkspaceProperties({
         </div>
       )}
 
-      <WorkspaceHelpWidget />
+      <WorkspaceHelpWidget showRulers={showRulers} onToggleRulers={onToggleRulers} />
     </aside>
   );
 }
@@ -700,7 +1079,7 @@ function resetCanvasViewport(canvas: HTMLElement) {
   const artboardTop = artboardRect.top - canvasRect.top + canvas.scrollTop;
   canvas.scrollTo({
     left: Math.max(0, artboardCenter - canvas.clientWidth / 2),
-    top: Math.max(0, artboardTop - 96),
+    top: Math.max(0, artboardTop - 56),
     behavior: 'auto',
   });
 }
@@ -716,8 +1095,9 @@ function scrollCanvasToSection(canvas: HTMLElement, sectionId: string) {
   const canvasRect = canvas.getBoundingClientRect();
   const artboardRect = artboard.getBoundingClientRect();
   const sectionRect = section.getBoundingClientRect();
+  const hasRulers = Boolean(canvas.querySelector('.workspace-rulers'));
   const artboardCenter = artboardRect.left - canvasRect.left + canvas.scrollLeft + artboardRect.width / 2;
-  const top = canvas.scrollTop + sectionRect.top - canvasRect.top - 24;
+  const top = canvas.scrollTop + sectionRect.top - canvasRect.top - (hasRulers ? 24 : 0);
   canvas.scrollTo({
     left: Math.max(0, artboardCenter - canvas.clientWidth / 2),
     top: Math.max(0, top),
@@ -740,6 +1120,39 @@ function isMarqueeStartTarget(target: EventTarget | null) {
   if (isEditableTarget(target) || isInteractiveTarget(target)) return false;
   if (target.closest('h1, h2, h3, h4, p, span, li, label, img, video, .workspace-collapsed-header')) return false;
   return true;
+}
+
+function getLayerAncestors(element: Element, artboard: Element): HTMLElement[] {
+  const chain: HTMLElement[] = [];
+  let current = element.closest<HTMLElement>('[data-workspace-layer][id]');
+  while (current && artboard.contains(current)) {
+    if (current.id !== 'portfolio-page-layers') {
+      chain.unshift(current);
+    }
+    current = current.parentElement?.closest<HTMLElement>('[data-workspace-layer][id]') ?? null;
+  }
+  return chain;
+}
+
+function resolveLayerForClick(
+  targetEl: Element,
+  artboard: Element,
+  scopeLayerId: string | null,
+): { layerId: string | null; nextScopeId: string | null } {
+  const ancestors = getLayerAncestors(targetEl, artboard);
+  if (ancestors.length === 0) return { layerId: null, nextScopeId: null };
+
+  if (scopeLayerId) {
+    const scopeIndex = ancestors.findIndex((el) => el.id === scopeLayerId);
+    if (scopeIndex >= 0) {
+      if (scopeIndex + 1 < ancestors.length) {
+        return { layerId: ancestors[scopeIndex + 1].id, nextScopeId: scopeLayerId };
+      }
+      return { layerId: scopeLayerId, nextScopeId: scopeLayerId };
+    }
+  }
+
+  return { layerId: ancestors[0].id, nextScopeId: null };
 }
 
 function WorkspaceRulers({
@@ -837,6 +1250,37 @@ export function WorkspaceShell({
   const [marquee, setMarquee] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
   const [selectedElementIds, setSelectedElementIds] = useState<Set<string>>(() => new Set());
   const [scrollPosition, setScrollPosition] = useState({ left: 0, top: 0 });
+  const [showRulers, setShowRulers] = useState(false);
+  const [activeLayerId, setActiveLayerId] = useState<string | null>(null);
+  const [scopeLayerId, setScopeLayerId] = useState<string | null>(null);
+  const [editingLayerId, setEditingLayerId] = useState<string | null>(null);
+  const [selectionBox, setSelectionBox] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
+
+  const toggleRulers = useCallback(() => {
+    setShowRulers((visible) => !visible);
+  }, []);
+
+  const measureSelectedLayer = useCallback((layerId: string | null) => {
+    const canvas = canvasRef.current;
+    if (!canvas || !layerId) {
+      setSelectionBox(null);
+      return;
+    }
+    const target = Array.from(canvas.querySelectorAll<HTMLElement>('[data-workspace-layer][id]'))
+      .find((element) => element.id === layerId);
+    if (!target) {
+      setSelectionBox(null);
+      return;
+    }
+    const canvasRect = canvas.getBoundingClientRect();
+    const targetRect = target.getBoundingClientRect();
+    setSelectionBox({
+      left: targetRect.left - canvasRect.left + canvas.scrollLeft - 2,
+      top: targetRect.top - canvasRect.top + canvas.scrollTop - 2,
+      width: targetRect.width + 4,
+      height: targetRect.height + 4,
+    });
+  }, []);
 
   const handleCanvasScroll = useCallback(() => {
     const canvas = canvasRef.current;
@@ -903,6 +1347,68 @@ export function WorkspaceShell({
     });
   };
 
+  const handleCanvasClick = (event: ReactMouseEvent<HTMLElement>) => {
+    if (spaceHeldRef.current) return;
+    if (isInteractiveTarget(event.target) || isEditableTarget(event.target)) {
+      setEditingLayerId(null);
+      return;
+    }
+
+    const artboard = canvasRef.current?.querySelector('.workspace-artboard');
+    const targetEl = event.target instanceof Element ? event.target : null;
+    if (!targetEl || !artboard?.contains(targetEl)) {
+      setEditingLayerId(null);
+      setScopeLayerId(null);
+      return;
+    }
+
+    const { layerId, nextScopeId } = resolveLayerForClick(targetEl, artboard, scopeLayerId);
+    if (!layerId) {
+      setEditingLayerId(null);
+      setScopeLayerId(null);
+      return;
+    }
+
+    if (editingLayerId === layerId) return;
+    setEditingLayerId(null);
+    setScopeLayerId(nextScopeId);
+    window.dispatchEvent(
+      new CustomEvent('workspace:select-layer', {
+        detail: { layerId, centerOnCanvas: false },
+      }),
+    );
+  };
+
+  const handleCanvasDoubleClick = (event: ReactMouseEvent<HTMLElement>) => {
+    if (spaceHeldRef.current) return;
+    if (isInteractiveTarget(event.target) || isEditableTarget(event.target)) return;
+
+    const artboard = canvasRef.current?.querySelector('.workspace-artboard');
+    const targetEl = event.target instanceof Element ? event.target : null;
+    if (!targetEl || !artboard?.contains(targetEl)) return;
+
+    const ancestors = getLayerAncestors(targetEl, artboard);
+    const { layerId } = resolveLayerForClick(targetEl, artboard, scopeLayerId);
+    const currentEl = layerId ? ancestors.find((el) => el.id === layerId) : null;
+    if (!currentEl) return;
+
+    const hasChildLayers = Boolean(currentEl.querySelector('[data-workspace-layer][id]'));
+    if (hasChildLayers) {
+      setScopeLayerId(currentEl.id);
+      window.getSelection()?.removeAllRanges();
+      return;
+    }
+
+    if (classifyLayerElement(currentEl) === 'text') {
+      window.dispatchEvent(
+        new CustomEvent('workspace:select-layer', {
+          detail: { layerId: currentEl.id, centerOnCanvas: false },
+        }),
+      );
+      setEditingLayerId(currentEl.id);
+    }
+  };
+
   const handlePointerEnd = (event: PointerEvent<HTMLElement>, commitSelection = true) => {
     if (panStartRef.current?.pointerId === event.pointerId) {
       panStartRef.current = null;
@@ -926,7 +1432,17 @@ export function WorkspaceShell({
 
     if (!commitSelection) return;
     if (!moved) {
+      const artboard = canvasRef.current?.querySelector('.workspace-artboard');
+      const targetEl = event.target instanceof Element ? event.target : null;
+      const clickedLayer = targetEl && artboard?.contains(targetEl)
+        ? targetEl.closest<HTMLElement>('[data-workspace-layer][id]')
+        : null;
       setSelectedElementIds(new Set());
+      if (!clickedLayer || clickedLayer.id === 'portfolio-page-layers') {
+        setEditingLayerId(null);
+        setScopeLayerId(null);
+        window.dispatchEvent(new Event('workspace:clear-layer-selection'));
+      }
       return;
     }
 
@@ -945,8 +1461,11 @@ export function WorkspaceShell({
   useLayoutEffect(() => {
     const frameId = window.requestAnimationFrame(() => {
       if (canvasRef.current) {
-        if (initialSectionId === 'home-hero') resetCanvasViewport(canvasRef.current);
-        else scrollCanvasToSection(canvasRef.current, initialSectionId);
+        if (initialSectionId === 'identity' || initialSectionId === 'home-hero') {
+          resetCanvasViewport(canvasRef.current);
+        } else {
+          scrollCanvasToSection(canvasRef.current, initialSectionId);
+        }
         handleCanvasScroll();
       }
     });
@@ -996,11 +1515,89 @@ export function WorkspaceShell({
   }, []);
 
   useEffect(() => {
+    const initialTarget = canvasRef.current?.querySelector<HTMLElement>('[data-workspace-layer][id].is-layer-target-selected');
+    if (initialTarget) setActiveLayerId(initialTarget.id);
+
+    const handleLayerSelection = (event: Event) => {
+      const detail = (event as CustomEvent<{ layerId: string | null; source?: 'sidebar' | 'canvas' | 'clear' }>).detail;
+      const layerId = detail?.layerId ?? null;
+      setActiveLayerId(layerId);
+      setEditingLayerId((current) => (current && current === layerId ? current : null));
+      if (!layerId || detail?.source === 'clear') {
+        setScopeLayerId(null);
+      } else if (detail?.source === 'sidebar') {
+        const target = document.getElementById(layerId);
+        const parentLayer = target?.parentElement?.closest<HTMLElement>('[data-workspace-layer][id]');
+        setScopeLayerId(parentLayer && parentLayer.id !== 'portfolio-page-layers' ? parentLayer.id : null);
+      }
+    };
+    window.addEventListener('workspace:layer-selection-changed', handleLayerSelection);
+    return () => window.removeEventListener('workspace:layer-selection-changed', handleLayerSelection);
+  }, []);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    canvas?.querySelectorAll<HTMLElement>('.is-layer-text-editing').forEach((element) => {
+      element.classList.remove('is-layer-text-editing');
+    });
+    if (editingLayerId && canvas) {
+      const target = Array.from(canvas.querySelectorAll<HTMLElement>('[data-workspace-layer][id]'))
+        .find((el) => el.id === editingLayerId);
+      target?.classList.add('is-layer-text-editing');
+    }
+    window.dispatchEvent(
+      new CustomEvent('workspace:text-editing-changed', {
+        detail: { layerId: editingLayerId },
+      }),
+    );
+  }, [editingLayerId]);
+
+  useEffect(() => {
+    if (!editingLayerId) return;
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setEditingLayerId(null);
+      window.getSelection()?.removeAllRanges();
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [editingLayerId]);
+
+  useLayoutEffect(() => {
+    const frameId = window.requestAnimationFrame(() => measureSelectedLayer(activeLayerId));
+    const canvas = canvasRef.current;
+    const artboard = canvas?.querySelector<HTMLElement>('.workspace-artboard');
+    const target = activeLayerId && canvas
+      ? Array.from(canvas.querySelectorAll<HTMLElement>('[data-workspace-layer][id]')).find((el) => el.id === activeLayerId)
+      : null;
+
+    const handleReposition = () => measureSelectedLayer(activeLayerId);
+    window.addEventListener('resize', handleReposition);
+
+    let resizeObserver: ResizeObserver | null = null;
+    if ('ResizeObserver' in window) {
+      resizeObserver = new ResizeObserver(handleReposition);
+      if (canvas) resizeObserver.observe(canvas);
+      if (artboard) resizeObserver.observe(artboard);
+      if (target) resizeObserver.observe(target);
+    }
+
+    return () => {
+      window.cancelAnimationFrame(frameId);
+      window.removeEventListener('resize', handleReposition);
+      resizeObserver?.disconnect();
+    };
+  }, [activeLayerId, measureSelectedLayer, sidebarCollapsed, showRulers]);
+
+  useEffect(() => {
     const resetHomeView = () => {
       if (!canvasRef.current) return;
       resetCanvasViewport(canvasRef.current);
       handleCanvasScroll();
       setSelectedElementIds(new Set());
+      setEditingLayerId(null);
+      setScopeLayerId(null);
+      window.dispatchEvent(new Event('workspace:clear-layer-selection'));
     };
     window.addEventListener('workspace:reset-canvas', resetHomeView);
     return () => window.removeEventListener('workspace:reset-canvas', resetHomeView);
@@ -1010,11 +1607,14 @@ export function WorkspaceShell({
     if (canvasRef.current) {
       resetCanvasViewport(canvasRef.current);
       setSelectedElementIds(new Set());
+      setEditingLayerId(null);
+      setScopeLayerId(null);
+      window.dispatchEvent(new Event('workspace:clear-layer-selection'));
     }
   };
 
   return (
-    <div className={`workspace-shell${sidebarCollapsed ? ' is-sidebar-collapsed' : ''}`}>
+    <div className={`workspace-shell${sidebarCollapsed ? ' is-sidebar-collapsed' : ''}${showRulers ? ' has-rulers' : ''}`}>
       <WorkspaceTopbar theme={theme} onToggleTheme={onToggleTheme} onHomeClick={resetHomeView} />
 
       <WorkspaceSidebar collapsed={sidebarCollapsed} onToggle={onToggleSidebar} />
@@ -1025,6 +1625,8 @@ export function WorkspaceShell({
         tabIndex={-1}
         className={`workspace-canvas${isPanning ? ' is-panning' : ''}${isMarqueeSelecting ? ' is-marquee-selecting' : ''}`}
         onScroll={handleCanvasScroll}
+        onClick={handleCanvasClick}
+        onDoubleClick={handleCanvasDoubleClick}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerEnd}
@@ -1035,7 +1637,24 @@ export function WorkspaceShell({
         }}
       >
         {sidebarCollapsed && <CollapsedWorkspaceHeader onToggle={onToggleSidebar} />}
-        <WorkspaceRulers scrollLeft={scrollPosition.left} scrollTop={scrollPosition.top} />
+        {showRulers && <WorkspaceRulers scrollLeft={scrollPosition.left} scrollTop={scrollPosition.top} />}
+        {selectionBox && (
+          <div
+            aria-hidden="true"
+            className={`workspace-selection-overlay${editingLayerId ? ' is-text-editing' : ''}`}
+            style={{
+              left: selectionBox.left,
+              top: selectionBox.top,
+              width: selectionBox.width,
+              height: selectionBox.height,
+            }}
+          >
+            <span className="workspace-selection-handle workspace-selection-handle--nw" />
+            <span className="workspace-selection-handle workspace-selection-handle--ne" />
+            <span className="workspace-selection-handle workspace-selection-handle--sw" />
+            <span className="workspace-selection-handle workspace-selection-handle--se" />
+          </div>
+        )}
         {marquee && (
           <div
             aria-hidden="true"
@@ -1060,6 +1679,8 @@ export function WorkspaceShell({
         onCanvasBackgroundChange={onCanvasBackgroundChange}
         activeTab={inspectorTab}
         onTabChange={onInspectorTabChange}
+        showRulers={showRulers}
+        onToggleRulers={toggleRulers}
       />
     </div>
   );

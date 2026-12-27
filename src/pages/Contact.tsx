@@ -11,7 +11,7 @@ export function Contact() {
     <section
       id="contact-page"
       data-workspace-layer
-      data-workspace-layer-label="Contact"
+      data-workspace-layer-label="Get in Touch"
       data-workspace-section
       data-workspace-page-layers
       className="contact-page mx-auto w-full"
@@ -19,14 +19,26 @@ export function Contact() {
       <header
         id="contact-intro"
         data-workspace-layer
-        data-workspace-layer-label="Have a project in mind?"
+        data-workspace-layer-label="Header"
         className="contact-intro"
       >
-        <p className="contact-reveal contact-label text-caption font-semibold text-red">GET IN TOUCH</p>
-        <PageHeading level={2}>
+        <p
+          id="contact-eyebrow"
+          data-workspace-layer
+          data-workspace-layer-label="GET IN TOUCH"
+          className="contact-reveal contact-label text-caption font-semibold text-red"
+        >
+          GET IN TOUCH
+        </p>
+        <PageHeading id="contact-heading" layerLabel="Have a project in mind?" level={2}>
           <span className="contact-reveal contact-heading text-balance">Have a project in mind?</span>
         </PageHeading>
-        <p className="contact-reveal contact-description mt-6 max-w-[62ch] text-lead text-ink-muted">
+        <p
+          id="contact-description"
+          data-workspace-layer
+          data-workspace-layer-label="Description"
+          className="contact-reveal contact-description mt-6 max-w-[62ch] text-lead text-ink-muted"
+        >
           I&apos;m always open to meaningful conversations, creative collaborations and opportunities to grow through
           design. If you&apos;d like to work together or simply talk about ideas, I&apos;d love to hear from you.
         </p>
@@ -35,12 +47,17 @@ export function Contact() {
       <section
         id="contact-email"
         data-workspace-layer
-        data-workspace-layer-label="Let’s start a conversation."
+        data-workspace-layer-label="Email Card"
         aria-labelledby="contact-email-heading"
         className="contact-email-area contact-reveal"
       >
         <div className="contact-email-copy">
-          <h2 id="contact-email-heading" className="text-h3 font-semibold text-ink">
+          <h2
+            id="contact-email-heading"
+            data-workspace-layer
+            data-workspace-layer-label="Let’s start a conversation."
+            className="text-h3 font-semibold text-ink"
+          >
             Let&apos;s start a conversation.
           </h2>
           {emailHref && emailAddress ? (
@@ -79,11 +96,23 @@ export function Contact() {
       <footer
         id="contact-closing"
         data-workspace-layer
-        data-workspace-layer-label="Good design starts with a conversation."
+        data-workspace-layer-label="Closing Note"
         className="contact-closing contact-reveal"
       >
-        <p className="text-h3 font-medium text-ink">Good design starts with a conversation.</p>
-        <p className="mt-2 text-ui text-ink-muted">
+        <p
+          id="contact-closing-title"
+          data-workspace-layer
+          data-workspace-layer-label="Good design starts with a conversation."
+          className="text-h3 font-medium text-ink"
+        >
+          Good design starts with a conversation.
+        </p>
+        <p
+          id="contact-closing-subtitle"
+          data-workspace-layer
+          data-workspace-layer-label="Subtitle"
+          className="mt-2 text-ui text-ink-muted"
+        >
           Open to UI/UX design opportunities and creative collaborations.
         </p>
       </footer>

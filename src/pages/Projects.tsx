@@ -42,20 +42,36 @@ export function Projects() {
   return (
     <section
       id="projects-page"
-      data-workspace-layer
-      data-workspace-layer-label="Projects"
       data-workspace-page-layers
       className="projects-page mx-auto w-full"
     >
-      <header className="max-w-[62ch]">
-        <PageHeading level={2}>Selected Work</PageHeading>
-        <p className="mt-5 text-lead text-ink-muted">
+      <header
+        id="selected-work-header"
+        data-workspace-layer
+        data-workspace-layer-label="Header"
+        className="max-w-[62ch]"
+      >
+        <PageHeading id="selected-work-heading" layerLabel="Section Heading" level={2}>
+          Selected Work
+        </PageHeading>
+        <p
+          id="selected-work-description"
+          data-workspace-layer
+          data-workspace-layer-label="Description"
+          className="mt-5 text-lead text-ink-muted"
+        >
           A collection of projects where I explore problems, understand user needs, and turn
           ideas into meaningful experiences.
         </p>
       </header>
 
-      <ol ref={projectListRef} className="project-preview-list mt-12 md:mt-16">
+      <ol
+        ref={projectListRef}
+        id="selected-work-cards"
+        data-workspace-layer
+        data-workspace-layer-label="Project Cards"
+        className="project-preview-list mt-12 md:mt-16"
+      >
         {projects.map((project) => (
           <li
             key={project.slug}
@@ -68,19 +84,53 @@ export function Projects() {
               to={`/projects/${project.slug}`}
               className="project-preview-link rounded-control focus-visible:outline-offset-4"
             >
-              <div className="project-preview-visual">
+              <div
+                id={`project-${project.slug}-preview`}
+                data-workspace-layer
+                data-workspace-layer-label="Preview"
+                className="project-preview-visual"
+              >
                 <div className="project-preview-visual-surface">
                   <ProjectVisualPlaceholder number={project.number} label="Preview coming soon" />
                 </div>
               </div>
 
-              <div className="project-preview-copy">
-                <p className="project-preview-status text-caption font-medium text-red">
+              <div
+                id={`project-${project.slug}-details`}
+                data-workspace-layer
+                data-workspace-layer-label="Details"
+                className="project-preview-copy"
+              >
+                <p
+                  id={`project-${project.slug}-status`}
+                  data-workspace-layer
+                  data-workspace-layer-label="Status"
+                  className="project-preview-status text-caption font-medium text-red"
+                >
                   PROJECT {project.number} <span aria-hidden="true">·</span> CASE STUDY PLACEHOLDER
                 </p>
-                <h2 className="mt-3 text-h2 font-semibold text-ink">{project.title}</h2>
-                <p className="mt-2 text-ui font-medium text-ink-muted">{project.category}</p>
-                <p className="mt-4 max-w-[52ch] text-ui leading-relaxed text-ink-muted">
+                <h2
+                  id={`project-${project.slug}-title`}
+                  data-workspace-layer
+                  data-workspace-layer-label="Title"
+                  className="mt-3 text-h2 font-semibold text-ink"
+                >
+                  {project.title}
+                </h2>
+                <p
+                  id={`project-${project.slug}-category`}
+                  data-workspace-layer
+                  data-workspace-layer-label="Category"
+                  className="mt-2 text-ui font-medium text-ink-muted"
+                >
+                  {project.category}
+                </p>
+                <p
+                  id={`project-${project.slug}-description`}
+                  data-workspace-layer
+                  data-workspace-layer-label="Description"
+                  className="mt-4 max-w-[52ch] text-ui leading-relaxed text-ink-muted"
+                >
                   {project.description}
                 </p>
                 <span className="project-preview-action mt-5 inline-flex min-h-11 items-center gap-2 text-ui font-semibold text-red">

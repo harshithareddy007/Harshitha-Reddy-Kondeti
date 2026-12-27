@@ -3,16 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { site } from '../../content/site';
 import './WorkspaceSidebar.css';
 
-const pages = [
-  { id: 'identity', label: 'Identity', sectionId: 'identity' },
-  { id: 'introduction', label: 'Main Introduction', sectionId: 'main-introduction' },
-  { id: 'projects', label: 'Selected Work', sectionId: 'selected-work' },
-  { id: 'why', label: 'Why UI/UX Design?', sectionId: 'why-uiux' },
-  { id: 'experience', label: 'Experience', sectionId: 'experience' },
-  { id: 'toolkit', label: 'My Creative Toolkit', sectionId: 'creative-toolkit' },
-  { id: 'about', label: 'A Little About Me', sectionId: 'about' },
-  { id: 'contact', label: 'Get in Touch', sectionId: 'contact-page' },
-] as const;
+const pages = [{ id: 'page-1', label: 'Page 1' }] as const;
 
 type PageId = (typeof pages)[number]['id'];
 
@@ -27,21 +18,6 @@ type WorkspaceSidebarProps = {
   onToggle: () => void;
   standaloneNavigation?: boolean;
 };
-
-function currentPageId(pathname: string, hash: string): PageId {
-  if (hash) {
-    const targetId = hash.slice(1);
-    const target = document.getElementById(targetId);
-    const section = target?.closest<HTMLElement>('[data-workspace-section]');
-    const pageForSection = pages.find(({ sectionId }) => sectionId === section?.id);
-    if (pageForSection) return pageForSection.id;
-  }
-  if (pathname === '/') return 'identity';
-  if (pathname === '/projects' || pathname.startsWith('/projects/')) return 'projects';
-  if (pathname === '/experience') return 'experience';
-  if (pathname === '/contact') return 'contact';
-  return 'identity';
-}
 
 function getLayerLabel(element: HTMLElement) {
   const explicitLabel = element.dataset.workspaceLayerLabel?.trim();
@@ -119,23 +95,50 @@ function scrollToLayer(id: string, behavior: ScrollBehavior) {
 
   const scrollContainer = target.closest<HTMLElement>('.workspace-canvas, [data-page-scroll]');
   if (!scrollContainer) {
-    target.scrollIntoView({ behavior, block: 'start' });
+    target.scrollIntoView({ behavior, block: 'center', inline: 'center' });
     return;
   }
 
   const containerRect = scrollContainer.getBoundingClientRect();
   const targetRect = target.getBoundingClientRect();
-  const hasRulers = scrollContainer.matches('.workspace-canvas');
-  const top = scrollContainer.scrollTop + targetRect.top - containerRect.top - (hasRulers ? 24 : 0);
-  const artboard = hasRulers ? scrollContainer.querySelector<HTMLElement>('.workspace-artboard') : null;
-  const artboardRect = artboard?.getBoundingClientRect();
-  const center = artboardRect
-    ? artboardRect.left - containerRect.left + scrollContainer.scrollLeft + artboardRect.width / 2
-    : scrollContainer.scrollLeft;
+  const hasRulers = Boolean(scrollContainer.querySelector('.workspace-rulers'));
+  const rulerTopOffset = hasRulers ? 24 : 0;
+  const rulerLeftOffset = hasRulers ? 25 : 0;
+
+  const visibleWidth = Math.max(1, scrollContainer.clientWidth - rulerLeftOffset);
+  const visibleHeight = Math.max(1, scrollContainer.clientHeight - rulerTopOffset);
+  const visibleTop = containerRect.top + rulerTopOffset;
+  const visibleBottom = containerRect.bottom;
+
+  const elementLeft = targetRect.left - containerRect.left + scrollContainer.scrollLeft;
+  const elementTop = targetRect.top - containerRect.top + scrollContainer.scrollTop;
+  const elementCenterX = elementLeft + targetRect.width / 2;
+  const elementCenterY = elementTop + targetRect.height / 2;
+
+  const desiredLeft = elementCenterX - (rulerLeftOffset + visibleWidth / 2);
+  let desiredTop = scrollContainer.scrollTop;
+
+  if (targetRect.height <= visibleHeight - 48) {
+    desiredTop = elementCenterY - (rulerTopOffset + visibleHeight / 2);
+  } else {
+    const alreadyInView = targetRect.top < visibleBottom - 48 && targetRect.bottom > visibleTop + 48;
+    if (!alreadyInView) {
+      desiredTop = elementTop - rulerTopOffset - 24;
+    }
+  }
+
+  const maxScrollLeft = Math.max(0, scrollContainer.scrollWidth - scrollContainer.clientWidth);
+  const maxScrollTop = Math.max(0, scrollContainer.scrollHeight - scrollContainer.clientHeight);
+  const nextLeft = Math.min(maxScrollLeft, Math.max(0, desiredLeft));
+  const nextTop = Math.min(maxScrollTop, Math.max(0, desiredTop));
+
+  if (Math.abs(nextLeft - scrollContainer.scrollLeft) < 1 && Math.abs(nextTop - scrollContainer.scrollTop) < 1) {
+    return;
+  }
 
   scrollContainer.scrollTo({
-    left: Math.max(0, center - scrollContainer.clientWidth / 2),
-    top: Math.max(0, top),
+    left: nextLeft,
+    top: nextTop,
     behavior,
   });
 }
@@ -265,38 +268,22 @@ export function WorkspaceSidebar({
   const { pathname, hash } = useLocation();
   const navigate = useNavigate();
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const searchQueryRef = useRef('');
-  const selectedLayerIdRef = useRef<string | null>(null);
-  const visibleLayerIdsRef = useRef<Set<string>>(new Set());
-  const manualLayerSelectionRef = useRef(false);
+  const selectionSourceRef = useRef<'sidebar' | 'canvas' | 'clear'>('clear');
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [layers, setLayers] = useState<LayerNode[]>([]);
   const [expandedLayerIds, setExpandedLayerIds] = useState<Set<string> | null>(null);
   const [selectedLayerId, setSelectedLayerId] = useState<string | null>(null);
   const [contentHighlightedLayerId, setContentHighlightedLayerId] = useState<string | null>(null);
-  const [activePageId, setActivePageId] = useState<PageId>(() => currentPageId(pathname, hash));
+  const activePageId: PageId = 'page-1';
   const normalisedQuery = query.trim().toLocaleLowerCase();
-
-  useEffect(() => {
-    setActivePageId(currentPageId(pathname, hash));
-  }, [pathname, hash]);
-
-  useEffect(() => {
-    searchQueryRef.current = normalisedQuery;
-  }, [normalisedQuery]);
 
   const filteredPages = useMemo(
     () => pages.filter(({ label }) => label.toLocaleLowerCase().includes(normalisedQuery)),
     [normalisedQuery],
   );
 
-  const activePage = pages.find(({ id }) => id === activePageId) ?? pages[0];
-  const activePageLayer = findLayer(layers, activePage.sectionId);
-  const pageLayers = useMemo(
-    () => activePageLayer ? [activePageLayer] : standaloneNavigation ? layers : [],
-    [activePageLayer, layers, standaloneNavigation],
-  );
+  const pageLayers = layers;
   const filteredLayers = useMemo(
     () => filterLayers(pageLayers, normalisedQuery),
     [normalisedQuery, pageLayers],
@@ -305,21 +292,10 @@ export function WorkspaceSidebar({
     () => flattenLayers(pageLayers).filter(({ children }) => children.length > 0).map(({ id }) => id),
     [pageLayers],
   );
-  const allCollapsibleLayerIds = useMemo(
-    () => flattenLayers(layers).filter(({ children }) => children.length > 0).map(({ id }) => id),
-    [layers],
-  );
+  const allCollapsibleLayerIds = collapsibleLayerIds;
   const visibleExpandedLayerIds = expandedLayerIds ?? new Set(allCollapsibleLayerIds);
   const hasExpandedLayers = !normalisedQuery
     && collapsibleLayerIds.some((id) => visibleExpandedLayerIds.has(id));
-
-  useEffect(() => {
-    selectedLayerIdRef.current = selectedLayerId;
-  }, [selectedLayerId]);
-
-  useEffect(() => {
-    visibleLayerIdsRef.current = new Set(flattenLayers(pageLayers).map(({ id }) => id));
-  }, [pageLayers]);
 
   useEffect(() => {
     const canvas = document.querySelector<HTMLElement>('.workspace-canvas, .workspace-route-main');
@@ -329,31 +305,71 @@ export function WorkspaceSidebar({
     const target = contentHighlightedLayerId
       ? document.getElementById(contentHighlightedLayerId)
       : null;
-    if (canvas && target instanceof HTMLElement && canvas.contains(target)) {
+    const validTarget = Boolean(canvas && target instanceof HTMLElement && canvas.contains(target));
+    if (validTarget && target) {
       target.classList.add('is-layer-target-selected');
     }
+    window.dispatchEvent(
+      new CustomEvent('workspace:layer-selection-changed', {
+        detail: {
+          layerId: validTarget ? contentHighlightedLayerId : null,
+          source: validTarget ? selectionSourceRef.current : 'clear',
+        },
+      }),
+    );
   }, [contentHighlightedLayerId, layers]);
+
+  useEffect(() => {
+    const handleClearSelection = () => {
+      selectionSourceRef.current = 'clear';
+      setSelectedLayerId(null);
+      setContentHighlightedLayerId(null);
+    };
+    const handleExternalSelect = (event: Event) => {
+      const detail = (event as CustomEvent<{ layerId?: string; centerOnCanvas?: boolean }>).detail;
+      const layerId = detail?.layerId;
+      if (!layerId) return;
+
+      const target = document.getElementById(layerId);
+      setExpandedLayerIds((current) => {
+        if (!current || !target) return current;
+        const next = new Set(current);
+        let ancestor = target.parentElement?.closest<HTMLElement>('[data-workspace-layer][id]');
+        while (ancestor) {
+          next.add(ancestor.id);
+          ancestor = ancestor.parentElement?.closest<HTMLElement>('[data-workspace-layer][id]');
+        }
+        return next;
+      });
+
+      selectionSourceRef.current = detail?.centerOnCanvas ? 'sidebar' : 'canvas';
+      setSelectedLayerId(layerId);
+      setContentHighlightedLayerId(layerId);
+      if (detail?.centerOnCanvas) {
+        const behavior: ScrollBehavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+        scrollToLayer(layerId, behavior);
+      }
+    };
+
+    window.addEventListener('workspace:clear-layer-selection', handleClearSelection);
+    window.addEventListener('workspace:select-layer', handleExternalSelect);
+    return () => {
+      window.removeEventListener('workspace:clear-layer-selection', handleClearSelection);
+      window.removeEventListener('workspace:select-layer', handleExternalSelect);
+    };
+  }, []);
 
   useEffect(() => {
     const root = document.querySelector<HTMLElement>('[data-workspace-page-layers]');
     const tree = root ? buildLayerTree(root) : [];
     const hashId = hash.slice(1);
-    const routePage = pages.find(({ id }) => id === currentPageId(pathname, hash)) ?? pages[0];
-    const routePageLayer = findLayer(tree, routePage.sectionId);
-    const availableLayers = routePageLayer ? [routePageLayer] : standaloneNavigation ? tree : [];
-    const hashLayer = findLayer(availableLayers, hashId);
-    const initiallySelectedId = hashLayer
-      ? hashId
-      : routePageLayer?.id ?? null;
+    selectionSourceRef.current = 'clear';
     setLayers(tree);
-    visibleLayerIdsRef.current = new Set(flattenLayers(availableLayers).map(({ id }) => id));
-    selectedLayerIdRef.current = initiallySelectedId;
-    setSelectedLayerId(initiallySelectedId);
-    manualLayerSelectionRef.current = Boolean(hashLayer);
-    setContentHighlightedLayerId(hashLayer?.id ?? null);
+    setSelectedLayerId(null);
+    setContentHighlightedLayerId(null);
 
     let frame = 0;
-    if (hashId && findLayer(availableLayers, hashId)) {
+    if (hashId && findLayer(tree, hashId)) {
       frame = window.requestAnimationFrame(() => {
         const behavior: ScrollBehavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
         scrollToLayer(hashId, behavior);
@@ -366,107 +382,6 @@ export function WorkspaceSidebar({
 
     return () => window.cancelAnimationFrame(frame);
   }, [pathname, hash, standaloneNavigation]);
-
-  useEffect(() => {
-    const root = document.querySelector<HTMLElement>('[data-workspace-page-layers]');
-    if (!root || !pageLayers.length || !('IntersectionObserver' in window)) return;
-
-    const selector = '[data-workspace-layer][id]';
-    const targets = flattenLayers(pageLayers)
-      .map(({ id }) => document.getElementById(id))
-      .filter((target): target is HTMLElement => target instanceof HTMLElement);
-    visibleLayerIdsRef.current = new Set(targets.map(({ id }) => id));
-    const scrollContainer = root.closest<HTMLElement>('.workspace-canvas, [data-page-scroll]');
-    const overflowY = scrollContainer ? getComputedStyle(scrollContainer).overflowY : 'visible';
-    const observerRoot = scrollContainer && ['auto', 'scroll'].includes(overflowY) ? scrollContainer : null;
-    const depths = new Map(targets.map((target) => {
-      let depth = 0;
-      let parent = target.parentElement?.closest<HTMLElement>(selector);
-      while (parent && root.contains(parent)) {
-        depth += 1;
-        parent = parent.parentElement?.closest<HTMLElement>(selector);
-      }
-      return [target, depth] as const;
-    }));
-    const visibleEntries = new Map<Element, IntersectionObserverEntry>();
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (searchQueryRef.current) return;
-        entries.forEach((entry) => {
-          const targetId = (entry.target as HTMLElement).id;
-          if (!visibleLayerIdsRef.current.has(targetId)) {
-            visibleEntries.delete(entry.target);
-          } else if (entry.isIntersecting) visibleEntries.set(entry.target, entry);
-          else visibleEntries.delete(entry.target);
-        });
-        const selectedTarget = selectedLayerIdRef.current
-          ? document.getElementById(selectedLayerIdRef.current)
-          : null;
-        if (
-          manualLayerSelectionRef.current &&
-          selectedTarget &&
-          visibleEntries.has(selectedTarget)
-        ) return;
-        const visible = [...visibleEntries.values()].sort((a, b) => {
-          const depthA = depths.get(a.target as HTMLElement) ?? 0;
-          const depthB = depths.get(b.target as HTMLElement) ?? 0;
-          return depthB - depthA || a.boundingClientRect.top - b.boundingClientRect.top;
-        })[0];
-        if (visible) {
-          const visibleId = (visible.target as HTMLElement).id;
-          selectedLayerIdRef.current = visibleId;
-          manualLayerSelectionRef.current = false;
-          setSelectedLayerId(visibleId);
-        }
-      },
-      { root: observerRoot, rootMargin: '-10% 0px -10% 0px', threshold: 0 },
-    );
-
-    targets.forEach((target) => observer.observe(target));
-    return () => observer.disconnect();
-  }, [activePageId, layers, pageLayers]);
-
-  useEffect(() => {
-    const canvas = document.querySelector<HTMLElement>('.workspace-canvas');
-    if (!canvas) return;
-
-    let frame = 0;
-    const updatePageFromScroll = () => {
-      window.cancelAnimationFrame(frame);
-      frame = window.requestAnimationFrame(() => {
-        const marker = canvas.getBoundingClientRect().top + 48;
-        const sections = Array.from(
-          canvas.querySelectorAll<HTMLElement>('[data-workspace-section][id]'),
-        );
-        if (!sections.length) return;
-
-        const current = sections.find((section) => {
-          const rect = section.getBoundingClientRect();
-          return rect.top <= marker && rect.bottom > marker;
-        });
-        const nearest = current ?? sections.reduce((closest, section) => {
-          const distance = Math.abs(section.getBoundingClientRect().top - marker);
-          return distance < Math.abs(closest.getBoundingClientRect().top - marker)
-            ? section
-            : closest;
-        });
-        const page = pages.find(({ sectionId }) => sectionId === nearest.id);
-        if (page) {
-          setActivePageId((current) => {
-            if (current !== page.id) manualLayerSelectionRef.current = false;
-            return page.id;
-          });
-        }
-      });
-    };
-
-    canvas.addEventListener('scroll', updatePageFromScroll, { passive: true });
-    updatePageFromScroll();
-    return () => {
-      window.cancelAnimationFrame(frame);
-      canvas.removeEventListener('scroll', updatePageFromScroll);
-    };
-  }, []);
 
   useEffect(() => {
     if (searchOpen) searchInputRef.current?.focus();
@@ -485,51 +400,14 @@ export function WorkspaceSidebar({
     if (window.matchMedia('(max-width: 760px)').matches && !collapsed) onToggle();
   };
 
-  const selectPage = (pageId: PageId) => {
-    const page = pages.find(({ id }) => id === pageId);
-    if (!page) return;
-
+  const selectPage = (_pageId: PageId) => {
     if (standaloneNavigation) {
-      const target = {
-        identity: '/',
-        introduction: '/#main-introduction',
-        projects: '/projects',
-        why: '/#why-uiux',
-        experience: '/experience',
-        toolkit: '/#creative-toolkit',
-        about: '/#about',
-        contact: '/contact',
-      }[page.id];
       handlePageClick();
-      navigate(target);
+      navigate('/');
       return;
     }
 
-    setActivePageId(pageId);
-    manualLayerSelectionRef.current = false;
-    setContentHighlightedLayerId(null);
-    selectedLayerIdRef.current = page.sectionId;
-    setSelectedLayerId(page.sectionId);
-    const canvas = document.querySelector<HTMLElement>('.workspace-canvas');
-    const target = document.getElementById(page.sectionId);
-    if (canvas && target) {
-      const canvasRect = canvas.getBoundingClientRect();
-      const artboard = canvas.querySelector<HTMLElement>('.workspace-artboard');
-      const artboardRect = artboard?.getBoundingClientRect();
-      const targetRect = target.getBoundingClientRect();
-      const top = canvas.scrollTop + targetRect.top - canvasRect.top - 24;
-      const center = artboardRect
-        ? artboardRect.left - canvasRect.left + canvas.scrollLeft + artboardRect.width / 2
-        : canvas.scrollLeft;
-      const behavior: ScrollBehavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        ? 'auto'
-        : 'smooth';
-      canvas.scrollTo({
-        left: Math.max(0, center - canvas.clientWidth / 2),
-        top: Math.max(0, top),
-        behavior,
-      });
-    }
+    window.dispatchEvent(new Event('workspace:reset-canvas'));
     handlePageClick();
   };
 
@@ -539,17 +417,23 @@ export function WorkspaceSidebar({
   };
 
   const selectLayer = (id: string) => {
-    manualLayerSelectionRef.current = true;
-    selectedLayerIdRef.current = id;
+    selectionSourceRef.current = 'sidebar';
+    setExpandedLayerIds((current) => {
+      if (!current) return current;
+      const target = document.getElementById(id);
+      if (!target) return current;
+      const next = new Set(current);
+      let ancestor = target.parentElement?.closest<HTMLElement>('[data-workspace-layer][id]');
+      while (ancestor) {
+        next.add(ancestor.id);
+        ancestor = ancestor.parentElement?.closest<HTMLElement>('[data-workspace-layer][id]');
+      }
+      return next;
+    });
     setSelectedLayerId(id);
     setContentHighlightedLayerId(id);
-    const targetHash = `#${encodeURIComponent(id)}`;
-    if (hash === targetHash) {
-      const behavior: ScrollBehavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-      scrollToLayer(id, behavior);
-    } else {
-      navigate(`${pathname}${targetHash}`);
-    }
+    const behavior: ScrollBehavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    scrollToLayer(id, behavior);
     if (window.matchMedia('(max-width: 760px)').matches && !collapsed) onToggle();
   };
 

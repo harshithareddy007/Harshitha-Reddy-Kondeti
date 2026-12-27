@@ -19,26 +19,30 @@
   grid-area: auto;
   min-height: 0;
   overflow: hidden;
-  padding: 0.875rem 0.75rem;
+  padding: 0.75rem;
   position: relative;
 }
 
-.workspace-pages-panel,
-.workspace-layers-panel {
-  flex: 1 1 50%;
-  min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
 .workspace-pages-panel {
-  padding-bottom: 0.625rem;
+  flex: 0 0 auto;
+  overflow: visible;
+  padding: 0.625rem 0;
 }
 
 .workspace-layers-panel {
   border-top: 1px solid var(--editor-border);
-  padding-top: 0.45rem;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-top: 0.625rem;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.workspace-layers-panel::-webkit-scrollbar {
+  display: none;
 }
 
 .workspace-sidebar-header {
@@ -47,10 +51,10 @@
   display: flex;
   gap: 0.5rem;
   justify-content: space-between;
-  margin-bottom: 0.25rem;
+  margin-bottom: 0;
   min-height: 36px;
   min-width: 0;
-  padding-bottom: 0.5rem;
+  padding-bottom: 0.625rem;
 }
 
 .workspace-sidebar-identity {
@@ -128,12 +132,12 @@
   font-size: 0.76rem;
   font-weight: 600;
   letter-spacing: 0;
-  margin: 0.625rem 0 0.35rem;
+  margin: 0 0 0.35rem;
   padding: 0 0.25rem;
 }
 
 .workspace-pages-panel .workspace-panel-heading {
-  margin-top: 0.375rem;
+  margin-top: 0;
 }
 
 .workspace-panel-heading h2,
@@ -209,7 +213,7 @@
   font-size: 0.76rem;
   font-weight: 600;
   letter-spacing: 0;
-  margin: 0.35rem 0 0.35rem;
+  margin: 0 0 0.35rem;
   padding: 0 0.25rem;
 }
 

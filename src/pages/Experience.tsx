@@ -132,19 +132,35 @@ export function Experience() {
     <>
       <section
         id="experience-page"
-        data-workspace-layer
-        data-workspace-layer-label="Experience"
         data-workspace-page-layers
         className="experience-page mx-auto w-full"
       >
-        <header className="max-w-[62ch]">
-          <PageHeading level={2}>Experience</PageHeading>
-          <p className="mt-5 text-lead text-ink-muted">
+        <header
+          id="experience-header"
+          data-workspace-layer
+          data-workspace-layer-label="Header"
+          className="max-w-[62ch]"
+        >
+          <PageHeading id="experience-heading" layerLabel="Section Heading" level={2}>
+            Experience
+          </PageHeading>
+          <p
+            id="experience-description"
+            data-workspace-layer
+            data-workspace-layer-label="Description"
+            className="mt-5 text-lead text-ink-muted"
+          >
             Hands-on design work and early experiences that shaped how I approach UI/UX.
           </p>
         </header>
 
-        <ol ref={timelineRef} className="experience-timeline mt-12 md:mt-16">
+        <ol
+          ref={timelineRef}
+          id="experience-timeline"
+          data-workspace-layer
+          data-workspace-layer-label="Timeline"
+          className="experience-timeline mt-12 md:mt-16"
+        >
           {experiences.map((experience) => {
             const layerId = `experience-${experience.company.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
             return (
@@ -183,13 +199,25 @@ export function Experience() {
                         <span className="experience-mode">{experience.mode}</span>
                       </div>
                     </div>
-                    <p className="experience-reveal experience-entry-duration text-ui font-medium text-ink-muted">
+                    <p
+                      id={`${layerId}-duration`}
+                      data-workspace-layer
+                      data-workspace-layer-label={experience.duration}
+                      className="experience-reveal experience-entry-duration text-ui font-medium text-ink-muted"
+                    >
                       {experience.duration}
                     </p>
                   </div>
 
-                  <div className="experience-reveal experience-entry-copy mt-4 max-w-[68ch] text-ui leading-relaxed text-ink-muted">
-                    <p>{experience.description}</p>
+                  <div
+                    id={`${layerId}-details`}
+                    data-workspace-layer
+                    data-workspace-layer-label="Details"
+                    className="experience-reveal experience-entry-copy mt-4 max-w-[68ch] text-ui leading-relaxed text-ink-muted"
+                  >
+                    <p id={`${layerId}-summary`} data-workspace-layer data-workspace-layer-label="Summary">
+                      {experience.description}
+                    </p>
                     <ul className="mt-2 list-disc space-y-1.5 pl-5">
                       {experience.details.map((detail) => (
                         <li key={detail}>{detail}</li>
