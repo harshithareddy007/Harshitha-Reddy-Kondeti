@@ -52,14 +52,40 @@ export function AppShell({
     mobileViewport.addEventListener('change', collapseForMobile);
     return () => mobileViewport.removeEventListener('change', collapseForMobile);
   }, []);
-  useRouteEffects({ preserveCanvasScroll: isSharedCanvasRoute });
 
-  if (isSharedCanvasRoute) {
+  useEffect(() => {
+    const handleToggleUiShortcut = (event: KeyboardEvent) => {
+      if (event.code !== 'Backslash' && event.key !== '\\') return;
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
+
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable ||
+          Boolean(
+            target.closest('input, textarea, select, [role="textbox"], [contenteditable="true"]'),
+          ))
+      ) {
+        return;
+      }
+
+      event.preventDefault();
+      toggleSidebar();
+    };
+
+    window.addEventListener('keydown', handleToggleUiShortcut);
+    return () => window.removeEventListener('keydown', handleToggleUiShortcut);
+  }, [toggleSidebar]);
+  useRouteEffects({ preserveCanvasScroll: isSharedCanvasRoute || isCaseStudy });
+
+  if (isSharedCanvasRoute || isCaseStudy) {
     return (
       <>
         <SkipLink />
         <WorkspaceShell
-          initialSectionId={initialCanvasSection(pathname, hash)}
+          initialSectionId={isCaseStudy ? 'top' : initialCanvasSection(pathname, hash)}
+          routeKey={pathname}
+          standaloneNavigation={isCaseStudy}
           sidebarCollapsed={sidebarCollapsed}
           onToggleSidebar={toggleSidebar}
           theme={theme}
@@ -69,7 +95,7 @@ export function AppShell({
           inspectorTab={inspectorTab}
           onInspectorTabChange={setInspectorTab}
         >
-          <Home />
+          {isCaseStudy ? outlet : <Home />}
         </WorkspaceShell>
       </>
     );

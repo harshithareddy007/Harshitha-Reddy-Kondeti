@@ -1,11 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
-import { titleFor } from '../content/site';
 
 /**
- * On each page change: update the document title, reset scroll (except on
- * browser Back/Forward) and move focus to the page heading so keyboard and
- * screen-reader users land at the top of the new content.
+ * Keep the Figma-inspired document title and manage scroll/focus transitions
+ * on route changes.
  */
 export function useRouteEffects({
   preserveCanvasScroll = false,
@@ -17,7 +15,7 @@ export function useRouteEffects({
   const previous = useRef<string | null>(null);
 
   useEffect(() => {
-    document.title = titleFor(pathname);
+    document.title = 'Portfolio – Figma';
 
     const changed = previous.current !== null && previous.current !== pathname;
     if (changed) {

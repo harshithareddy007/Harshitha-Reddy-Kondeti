@@ -1,131 +1,90 @@
+import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
+import { site } from '../content/site';
 
-const SKILL_STICKERS = [
-  { label: 'UI/UX Design', tone: 'yellow' },
-  { label: 'Prototyping', tone: 'teal' },
-  { label: 'User Research', tone: 'pink' },
-  { label: 'Design Systems', tone: 'cobalt' },
-  { label: 'Frontend (React)', tone: 'lavender' },
-] as const;
+const PRES_EASE = [0.22, 1, 0.36, 1] as const;
 
-const FOLDER_PROJECTS = [
+const SELECTED_PROJECTS = [
   {
     id: 'project-substack',
     layerLabel: 'Substack Android Redesign',
-    tab: 'PROJECT 01 · BEHANCE',
+    index: '01',
+    tag: 'MOBILE UX · BEHANCE',
     title: 'Substack Android Redesign',
     description:
-      'Reimagining the mobile reader experience—Profile, Offline Downloads, Saved, and Audio/Video controls.',
-    cta: 'View Case Study ↗',
+      'Mobile reader experience redesign (Profile, Offline Downloads, Saved, Audio/Video controls)',
+    cta: 'Behance Case Study ↗',
     href: 'https://www.behance.net/gallery/260527051/Substack-Android-Redesigning-the-Reader-Experience',
     external: true,
-    tone: 'charcoal',
+    slotLabel: 'Android Reader Screens',
   },
   {
     id: 'project-hyd-youth',
     layerLabel: 'HYD Youth Visual System',
-    tab: 'PROJECT 02 · CLIENT APPROVED',
+    index: '02',
+    tag: 'IDENTITY & PRINT · APPROVED',
     title: 'HYD Youth Visual System',
-    description:
-      'A 3×6 ft event standee, digital PDF brochure, and cohesive visual identity system built from scratch.',
-    cta: 'View Case Study ↗',
+    description: 'Approved 3×6 ft event standee, digital PDF brochure & identity system',
+    cta: 'Case Study ↗',
     href: '/projects/product-design',
     external: false,
-    tone: 'yellow',
+    slotLabel: 'Standee & Brochure Preview',
   },
   {
     id: 'project-paytm-kit',
     layerLabel: 'Paytm Everyday Carry & Desk Kit',
-    tab: 'PROJECT 03 · CONTEST ENTRY',
+    index: '03',
+    tag: 'INDUSTRIAL & UI CONCEPT',
     title: 'Paytm Everyday Carry & Desk Kit',
-    description:
-      'Sketched and designed in Figma: minimalist card holder, extended desk mat, walnut pen holder, and cap.',
-    cta: 'View Case Study ↗',
+    description: 'Minimalist card holder, desk mat, walnut pen holder & cap',
+    cta: 'Project ↗',
     href: '/projects/interface-exploration',
     external: false,
-    tone: 'white',
+    slotLabel: 'Desk Kit Renders',
   },
 ] as const;
 
-const WHY_NODES = [
+const WHY_STATEMENTS = [
   {
-    id: 'why-node-curiosity',
-    step: '01 · curiosity',
-    tone: 'yellow',
-    title: 'Curiosity for how things work',
-    copy: 'I love noticing everyday details, questioning clunky designs, and exploring new ideas from scratch.',
+    id: 'why-curiosity',
+    num: '01',
+    text: 'Curiosity for how things work',
   },
   {
-    id: 'why-node-clarity',
-    step: '02 · clarity',
-    tone: 'mint',
-    title: 'Love for problem-solving',
-    copy: 'I like breaking down complex problems and finding simpler, more meaningful solutions.',
+    id: 'why-problem-solving',
+    num: '02',
+    text: 'Love for problem-solving',
   },
   {
-    id: 'why-node-craft',
-    step: '03 · craft',
-    tone: 'lavender',
-    title: 'Creative exploration',
-    copy: 'I enjoy bringing sketching, visual thinking, and technology together to turn ideas into real experiences.',
+    id: 'why-exploration',
+    num: '03',
+    text: 'Creative exploration',
   },
 ] as const;
 
-const EXPERIENCE_ITEMS = [
+const EXPERIENCE_ROWS = [
   {
     id: 'exp-student-forge',
-    dotTone: 'cobalt',
-    dateLabel: 'OFFLINE INTERNSHIP',
-    title: 'UI/UX Design Intern · Student Forge',
-    description:
-      'Worked offline on wireframing, user flows, and interface design across real product tasks.',
-    tags: ['Figma', 'Wireframing', 'UI Design'],
+    role: 'UI/UX Design Intern',
+    org: 'Student Forge',
+    type: 'Offline Internship',
+    impact: 'Wireframing, user flows, and interface design across real product sprints.',
   },
   {
     id: 'exp-decode-labs',
-    dotTone: 'yellow',
-    dateLabel: 'ONLINE INTERNSHIP',
-    title: 'UI/UX Design Intern · Decode Labs',
-    description:
-      'Collaborated remotely on UI exploration, prototyping, and refining user-facing screens.',
-    tags: ['Figma', 'Prototyping', 'UX Flows'],
+    role: 'UI/UX Design Intern',
+    org: 'Decode Labs',
+    type: 'Online Internship',
+    impact: 'UI exploration, prototyping, and refining user-facing screens remotely.',
   },
   {
     id: 'exp-hyd-youth',
-    dotTone: 'mint',
-    dateLabel: 'VOLUNTEER · 2026',
-    title: 'Volunteer Designer · HYD Youth',
-    description:
-      'Designed an approved 3×6 ft event standee, digital PDF brochure, and visual identity system from scratch.',
-    tags: ['Visual Identity', 'Print & Digital', 'Figma'],
+    role: 'Volunteer Designer',
+    org: 'HYD Youth',
+    type: '2026',
+    impact: 'Designed an approved 3×6 ft event standee, digital PDF brochure, and visual identity.',
   },
 ] as const;
-
-function DashedFlowArrow() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 28 18"
-      fill="none"
-      className="nb-why-arrow"
-    >
-      <path
-        d="M2 9h21"
-        stroke="#1A1A1A"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-        strokeDasharray="3 3"
-      />
-      <path
-        d="M19 4.5 24.5 9 19 13.5"
-        stroke="#1A1A1A"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
 
 const TOOLKIT_ITEMS = [
   'Figma',
@@ -140,57 +99,29 @@ const TOOLKIT_ITEMS = [
   'HTML / CSS',
 ] as const;
 
-function CurvedArrowLeft() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 46 28"
-      fill="none"
-      className="nb-hero-arrow nb-hero-arrow--left"
-    >
-      <path
-        d="M3 7c13-6 27-4 37 11"
-        stroke="#1A1A1A"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-      <path
-        d="M34 17l6.5 1.5-1.5-6.5"
-        stroke="#1A1A1A"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
+const emailHref = site.socials.find(({ id }) => id === 'email')?.href ?? 'mailto:';
+const linkedinHref = site.socials.find(({ id }) => id === 'linkedin')?.href ?? 'https://linkedin.com';
 
-function CurvedArrowRight() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 46 28"
-      fill="none"
-      className="nb-hero-arrow nb-hero-arrow--right"
-    >
-      <path
-        d="M43 7C30 1 16 3 6 18"
-        stroke="#1A1A1A"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-      <path
-        d="M12 17 5.5 18.5 7 12"
-        stroke="#1A1A1A"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
+export function Home({ presenting = false }: { presenting?: boolean } = {}) {
+  const revealProps = (delay = 0) =>
+    presenting
+      ? {
+          initial: { opacity: 0, y: 18 },
+          whileInView: { opacity: 1, y: 0 },
+          viewport: { once: true, amount: 0.1 },
+          transition: { duration: 0.48, delay, ease: PRES_EASE },
+        }
+      : { initial: false as const };
 
-export function Home() {
+  const heroEnterProps = (delay = 0) =>
+    presenting
+      ? {
+          initial: { opacity: 0, y: 14 },
+          animate: { opacity: 1, y: 0 },
+          transition: { duration: 0.48, delay, ease: PRES_EASE },
+        }
+      : { initial: false as const };
+
   const scrollToSelectedWork = () => {
     const scroller = document.querySelector<HTMLElement>('[data-page-scroll]');
     const target = document.getElementById('selected-work');
@@ -214,379 +145,326 @@ export function Home() {
   return (
     <div
       id="portfolio-page-layers"
-      className="nb-portfolio"
+      className="ed-portfolio"
       data-workspace-layer
       data-workspace-layer-label="Portfolio"
       data-workspace-page-layers
     >
-      {/* 1. Hero Section */}
+      {/* 1. Hero */}
       <section
         id="hero"
-        className="nb-section nb-hero"
+        className="ed-section ed-hero"
         data-workspace-layer
         data-workspace-layer-label="Hero"
         data-workspace-section
       >
-        <p
-          id="hero-eyebrow"
-          className="nb-handwriting nb-hero-eyebrow"
-          data-workspace-layer
-          data-workspace-layer-label="my name is"
-        >
-          my name is
-        </p>
-
-        <div className="nb-hero-name-stage">
-          <div className="nb-hero-flank nb-hero-flank--left">
-            <span
-              id="hero-badge-role"
-              className="nb-sticky-badge nb-sticky-badge--yellow"
-              data-workspace-layer
-              data-workspace-layer-label="UI/UX Designer"
-            >
-              UI/UX Designer
-            </span>
-            <CurvedArrowLeft />
-          </div>
-
+        <motion.div className="ed-hero-status-row" {...heroEnterProps(0)}>
           <div
-            id="identity-name"
-            className="nb-name-sticker"
+            id="hero-availability"
+            className="ed-status-pill"
             data-workspace-layer
-            data-workspace-layer-label="HARSHITHA"
+            data-workspace-layer-label="Availability"
           >
-            HARSHITHA
+            <span className="ed-pulse-dot" aria-hidden="true" />
+            <span>Open to UI/UX Internships · Hyderabad</span>
           </div>
+          <span
+            id="hero-year"
+            className="ed-hero-year"
+            data-workspace-layer
+            data-workspace-layer-label="Portfolio ’26"
+          >
+            Portfolio &rsquo;26
+          </span>
+        </motion.div>
 
-          <div className="nb-hero-flank nb-hero-flank--right">
-            <CurvedArrowRight />
-            <span
-              id="hero-badge-location"
-              className="nb-sticky-badge nb-sticky-badge--mint"
+        <div className="ed-hero-stage">
+          <div className="ed-hero-copy">
+            <motion.h1
+              id="main-introduction-headline"
+              className="ed-hero-headline"
               data-workspace-layer
-              data-workspace-layer-label="Hyderabad, IN"
+              data-workspace-layer-label="I design interfaces that feel calm, clear, and obvious."
+              data-page-heading
+              tabIndex={-1}
+              {...heroEnterProps(0.06)}
             >
-              Hyderabad, IN
-            </span>
+              I design interfaces that feel calm, clear, and obvious.
+            </motion.h1>
+
+            <motion.p
+              id="hero-intro"
+              className="ed-hero-intro"
+              data-workspace-layer
+              data-workspace-layer-label="Introduction"
+              {...heroEnterProps(0.12)}
+            >
+              UI/UX designer &amp; B.Tech student turning complex flows into intuitive digital
+              products&mdash;from first sketch to frontend code.
+            </motion.p>
+
+            <motion.div className="ed-hero-actions" {...heroEnterProps(0.18)}>
+              <button
+                type="button"
+                className="ed-hero-cta"
+                onClick={scrollToSelectedWork}
+              >
+                View Selected Work ↓
+              </button>
+            </motion.div>
           </div>
+
+          <motion.div
+            id="hero-portrait"
+            className="ed-portrait-frame"
+            data-workspace-layer
+            data-workspace-layer-label="Portrait"
+            {...heroEnterProps(0.14)}
+          >
+            <img
+              src={site.photo}
+              alt={site.name}
+              className="ed-portrait-img"
+            />
+          </motion.div>
         </div>
-
-        <p
-          id="hero-availability"
-          className="nb-hero-subline"
-          data-workspace-layer
-          data-workspace-layer-label="Availability"
-        >
-          <span className="nb-pulse-dot" aria-hidden="true" />
-          <span>Open to UI/UX Internships · 1x Design Intern · B.Tech</span>
-        </p>
-
-        <h1
-          id="main-introduction-headline"
-          className="nb-hero-headline"
-          data-workspace-layer
-          data-workspace-layer-label="I design interfaces that feel calm, clear, and obvious."
-          data-page-heading
-          tabIndex={-1}
-        >
-          I design interfaces that feel
-          <br />
-          calm, clear, and obvious.
-        </h1>
-
-        <button
-          type="button"
-          className="nb-cta-button"
-          onClick={scrollToSelectedWork}
-        >
-          VIEW MY WORK ↓
-        </button>
       </section>
 
-      {/* 2. About Me ("what's up") */}
-      <section
-        id="about"
-        className="nb-section nb-about"
-        aria-labelledby="about-tag"
-        data-workspace-layer
-        data-workspace-layer-label="About Me"
-        data-workspace-section
-      >
-        <span
-          id="about-tag"
-          className="nb-handwriting nb-tag-label"
-          data-workspace-layer
-          data-workspace-layer-label="about me"
-        >
-          about me
-        </span>
-
-        <p
-          id="about-copy"
-          className="nb-about-text"
-          data-workspace-layer
-          data-workspace-layer-label="Introduction"
-        >
-          I&rsquo;m Harshitha Reddy Kondeti - a UI/UX designer and B.Tech student who turns messy
-          flows into calm, intuitive experiences. I start on paper with quick sketches, refine every
-          spacing and interaction detail in Figma, and build the final product with frontend code.
-        </p>
-
-        <ul
-          id="about-skill-stickers"
-          className="nb-sticker-row"
-          aria-label="Core design and frontend skills"
-          data-workspace-layer
-          data-workspace-layer-label="Skill Stickers"
-        >
-          {SKILL_STICKERS.map((pill) => (
-            <li key={pill.label} className={`nb-skill-sticker nb-skill-sticker--${pill.tone}`}>
-              {pill.label}
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {/* 3. Selected Work (Stacked Folder-Tab Project Cards) */}
-      <section
+      {/* 2. Selected Work */}
+      <motion.section
         id="selected-work"
-        className="nb-section nb-work"
+        className="ed-section ed-work"
         aria-labelledby="selected-work-heading"
         data-workspace-layer
         data-workspace-layer-label="Selected Work"
         data-workspace-section
+        {...revealProps(0)}
       >
-        <header className="nb-section-header">
+        <header className="ed-section-header">
           <h2
             id="selected-work-heading"
-            className="nb-section-title"
+            className="ed-section-title"
             data-workspace-layer
             data-workspace-layer-label="Heading"
           >
             Selected Work
           </h2>
-          <p
-            id="selected-work-caption"
-            className="nb-section-caption"
-            data-workspace-layer
-            data-workspace-layer-label="Caption"
-          >
-            Case studies &amp; builds
-          </p>
+          <span className="ed-section-kicker">03 Projects</span>
         </header>
 
         <div
-          id="selected-work-folders"
-          className="nb-folder-stack"
+          id="selected-work-cards"
+          className="ed-project-list"
           data-workspace-layer
-          data-workspace-layer-label="Folder Cards"
+          data-workspace-layer-label="Project Cards"
         >
-          {FOLDER_PROJECTS.map((project) => (
-            <article
+          {SELECTED_PROJECTS.map((project, index) => (
+            <motion.article
               key={project.id}
               id={project.id}
-              className={`nb-folder-card nb-folder-card--${project.tone}`}
+              className="ed-project-card"
               data-workspace-layer
               data-workspace-layer-label={project.layerLabel}
+              {...revealProps(index * 0.07)}
             >
-              <div className="nb-folder-tab">{project.tab}</div>
-              <div className="nb-folder-body">
-                <h3 className="nb-folder-title">{project.title}</h3>
-                <p className="nb-folder-desc">{project.description}</p>
+              <div className="ed-project-copy">
+                <div className="ed-project-meta">
+                  <span className="ed-project-index">{project.index}</span>
+                  <span className="ed-project-tag">{project.tag}</span>
+                </div>
+                <h3 className="ed-project-title">{project.title}</h3>
+                <p className="ed-project-desc">{project.description}</p>
                 {project.external ? (
                   <a
                     href={project.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="nb-folder-link"
+                    className="ed-project-link"
                   >
                     {project.cta}
                   </a>
                 ) : (
-                  <Link to={project.href} className="nb-folder-link">
+                  <Link to={project.href} className="ed-project-link">
                     {project.cta}
                   </Link>
                 )}
               </div>
-            </article>
+
+              <div className="ed-project-thumb" aria-hidden="true">
+                <span className="ed-project-thumb-label">{project.slotLabel}</span>
+              </div>
+            </motion.article>
           ))}
         </div>
-      </section>
+      </motion.section>
 
-      {/* 4. Why I Chose UI/UX Design */}
-      <section
-        id="why-uiux"
-        className="nb-section nb-why"
-        aria-labelledby="why-uiux-heading"
-        data-workspace-layer
-        data-workspace-layer-label="Why I Chose UI/UX"
-        data-workspace-section
-      >
-        <h2
-          id="why-uiux-heading"
-          className="nb-section-title"
+      {/* 3. About Me & Why I Chose UI/UX */}
+      <div className="ed-about-why">
+        <motion.section
+          id="about"
+          className="ed-section ed-about"
+          aria-labelledby="about-heading"
           data-workspace-layer
-          data-workspace-layer-label="Heading"
+          data-workspace-layer-label="About Me"
+          data-workspace-section
+          {...revealProps(0)}
         >
-          Why I Chose UI/UX
-        </h2>
+          <h2 id="about-heading" className="ed-section-title">
+            About Me
+          </h2>
+          <p
+            id="about-copy"
+            className="ed-about-copy"
+            data-workspace-layer
+            data-workspace-layer-label="Bio"
+          >
+            I&rsquo;m {site.name}&mdash;a UI/UX designer and B.Tech student who turns complex flows
+            into calm, intuitive products. I start with quick sketches on paper, refine every
+            spacing and interaction detail in Figma, and build interfaces with frontend code.
+          </p>
+        </motion.section>
 
-        <div
-          id="why-uiux-nodes"
-          className="nb-why-flow"
+        <motion.section
+          id="why-uiux"
+          className="ed-section ed-why"
+          aria-labelledby="why-uiux-heading"
           data-workspace-layer
-          data-workspace-layer-label="3-Node Flow"
+          data-workspace-layer-label="Why I Chose UI/UX"
+          data-workspace-section
+          {...revealProps(0.06)}
         >
-          {WHY_NODES.map((node, index) => (
-            <div key={node.id} className="nb-why-flow-segment">
-              <article
-                id={node.id}
-                className={`nb-why-node nb-why-node--${node.tone}`}
-                data-workspace-layer
-                data-workspace-layer-label={node.title}
-              >
-                <span className="nb-handwriting nb-why-step">{node.step}</span>
-                <h3 className="nb-why-node-title">{node.title}</h3>
-                <p className="nb-why-node-copy">{node.copy}</p>
-              </article>
-              {index < WHY_NODES.length - 1 && <DashedFlowArrow />}
-            </div>
-          ))}
-        </div>
-
-        <p
-          id="why-uiux-title"
-          className="nb-why-statement"
-          data-workspace-layer
-          data-workspace-layer-label="Closing Statement"
-        >
-          I&rsquo;m drawn to the space where{' '}
-          <span className="nb-why-highlight">curiosity meets creative problem-solving.</span>
-        </p>
-      </section>
-
-      {/* 5. Experience & Toolkit */}
-      <section
-        id="experience-toolkit"
-        className="nb-section nb-exp-toolkit"
-        aria-label="Experience and toolkit"
-        data-workspace-layer
-        data-workspace-layer-label="Experience & Toolkit"
-        data-workspace-section
-      >
-        <div
-          id="experience"
-          className="nb-exp-col"
-          data-workspace-layer
-          data-workspace-layer-label="Experience"
-        >
-          <h2 className="nb-section-title">Experience</h2>
-          <ol className="nb-timeline">
-            {EXPERIENCE_ITEMS.map((item) => (
+          <h2 id="why-uiux-heading" className="ed-section-title">
+            Why I Chose UI/UX
+          </h2>
+          <ol className="ed-why-list">
+            {WHY_STATEMENTS.map((item) => (
               <li
                 key={item.id}
                 id={item.id}
-                className="nb-timeline-item"
+                className="ed-why-item"
                 data-workspace-layer
-                data-workspace-layer-label={item.title}
+                data-workspace-layer-label={`${item.num} — ${item.text}`}
               >
-                <span className="nb-timeline-date">{item.dateLabel}</span>
-                <span
-                  aria-hidden="true"
-                  className={`nb-timeline-dot nb-timeline-dot--${item.dotTone}`}
-                />
-                <div className="nb-timeline-content">
-                  <h3 className="nb-timeline-title">{item.title}</h3>
-                  <p className="nb-timeline-desc">{item.description}</p>
-                  <ul className="nb-timeline-tags" aria-label={`${item.title} tools`}>
-                    {item.tags.map((tag) => (
-                      <li key={tag}>{tag}</li>
-                    ))}
-                  </ul>
-                </div>
+                <span className="ed-why-num">{item.num}</span>
+                <span className="ed-why-sep" aria-hidden="true">
+                  &mdash;
+                </span>
+                <span className="ed-why-text">{item.text}</span>
               </li>
             ))}
           </ol>
-        </div>
+        </motion.section>
+      </div>
 
-        <div
-          id="creative-toolkit"
-          className="nb-toolkit-col"
-          data-workspace-layer
-          data-workspace-layer-label="Toolkit"
-        >
-          <h2 className="nb-section-title">Toolkit</h2>
-          <ul className="nb-toolkit-grid">
-            {TOOLKIT_ITEMS.map((tool) => (
-              <li
-                key={tool}
-                id={`tool-${tool.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
-                className="nb-toolkit-chip"
-                data-workspace-layer
-                data-workspace-layer-label={tool}
-              >
-                {tool}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
+      {/* 4. Experience */}
+      <motion.section
+        id="experience"
+        className="ed-section ed-experience"
+        aria-labelledby="experience-heading"
+        data-workspace-layer
+        data-workspace-layer-label="Experience"
+        data-workspace-section
+        {...revealProps(0)}
+      >
+        <h2 id="experience-heading" className="ed-section-title">
+          Experience
+        </h2>
+        <ul className="ed-exp-list">
+          {EXPERIENCE_ROWS.map((row, index) => (
+            <motion.li
+              key={row.id}
+              id={row.id}
+              className="ed-exp-row"
+              data-workspace-layer
+              data-workspace-layer-label={`${row.role} · ${row.org}`}
+              {...revealProps(index * 0.06)}
+            >
+              <div className="ed-exp-role">
+                <strong>{row.role}</strong>
+                <span> · {row.org}</span>
+              </div>
+              <span className="ed-exp-type">{row.type}</span>
+              <p className="ed-exp-impact">{row.impact}</p>
+            </motion.li>
+          ))}
+        </ul>
+      </motion.section>
 
-      {/* 6. Footer ("Get in touch") */}
-      <footer
+      {/* 5. Toolkit */}
+      <motion.section
+        id="creative-toolkit"
+        className="ed-section ed-toolkit"
+        aria-labelledby="toolkit-heading"
+        data-workspace-layer
+        data-workspace-layer-label="Toolkit"
+        data-workspace-section
+        {...revealProps(0)}
+      >
+        <h2 id="toolkit-heading" className="ed-section-title">
+          Toolkit
+        </h2>
+        <ul className="ed-toolkit-wrap">
+          {TOOLKIT_ITEMS.map((tool, index) => (
+            <motion.li
+              key={tool}
+              id={`tool-${tool.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
+              className="ed-toolkit-chip"
+              data-workspace-layer
+              data-workspace-layer-label={tool}
+              {...revealProps(index * 0.025)}
+            >
+              {tool}
+            </motion.li>
+          ))}
+        </ul>
+      </motion.section>
+
+      {/* 6. Footer */}
+      <motion.footer
         id="contact-page"
-        className="nb-section nb-footer-signoff"
+        className="ed-section ed-footer"
         data-workspace-layer
         data-workspace-layer-label="Sign-off Footer"
         data-workspace-section
+        {...revealProps(0)}
       >
-        <span
-          id="contact-page-tag"
-          className="nb-handwriting nb-footer-sticky-tag"
-          data-workspace-layer
-          data-workspace-layer-label="end of page 01"
-        >
-          end of page 01
-        </span>
-
-        <div className="nb-footer-card">
-          <p
+        <div className="ed-footer-top">
+          <h2
             id="contact-closing-title"
-            className="nb-footer-headline"
+            className="ed-footer-headline"
             data-workspace-layer
-            data-workspace-layer-label="Sign-off Headline"
+            data-workspace-layer-label="Let's build something clear."
           >
-            Thanks for scrolling through my sketchbook.
-          </p>
+            Let&rsquo;s build something clear.
+          </h2>
           <p
             id="contact-closing-subtitle"
-            className="nb-footer-sub"
+            className="ed-footer-nudge"
             data-workspace-layer
-            data-workspace-layer-label="Sub-text"
+            data-workspace-layer-label="Contact Nudge"
           >
-            Always happy to chat about internships, design critiques, or fun side projects&mdash;reach
-            out via Email or LinkedIn in the right panel.
+            Reach out via{' '}
+            <a href={emailHref}>Email</a>,{' '}
+            <a href={linkedinHref} target="_blank" rel="noopener noreferrer">
+              LinkedIn ↗
+            </a>
+            , or grab my{' '}
+            <a href={site.resumeUrl} target="_blank" rel="noopener noreferrer">
+              Resume PDF ↗
+            </a>
+            .
           </p>
-          <div className="nb-footer-meta-row">
-            <span
-              id="contact-meta-location"
-              className="nb-footer-meta"
-              data-workspace-layer
-              data-workspace-layer-label="Location"
-            >
-              Harshitha Reddy Kondeti · Hyderabad
-            </span>
-            <span
-              id="contact-meta-year"
-              className="nb-footer-pill"
-              data-workspace-layer
-              data-workspace-layer-label="Portfolio ’26"
-            >
-              Portfolio &rsquo;26
-            </span>
-          </div>
         </div>
-      </footer>
+
+        <p
+          id="contact-meta"
+          className="ed-footer-meta"
+          data-workspace-layer
+          data-workspace-layer-label="Harshitha Reddy Kondeti · ’26"
+        >
+          {site.name} · &rsquo;26
+        </p>
+      </motion.footer>
     </div>
   );
 }

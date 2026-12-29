@@ -204,6 +204,7 @@ const shortcutCategories: {
     items: [
       { label: 'Pan workspace canvas', keys: ['Space', 'Drag'] },
       { label: 'Pan with mouse', keys: ['Middle-drag'] },
+      { label: 'Show / hide UI sidebars', keys: ['Ctrl', '\\'] },
       { label: 'Close dialog or search', keys: ['Esc'] },
       { label: 'Switch inspector tabs', keys: ['←', '→'] },
       { label: 'First / last inspector tab', keys: ['Home', 'End'] },
@@ -224,7 +225,7 @@ const shortcutCategories: {
     label: 'View',
     items: [
       { label: 'Switch light / dark theme', keys: ['Theme icon'] },
-      { label: 'Toggle left sidebar', keys: ['Panel icon'] },
+      { label: 'Show / hide UI sidebars', keys: ['Ctrl', '\\'] },
       { label: 'Close sidebar search', keys: ['Esc'] },
       { label: 'Close mobile sidebar', keys: ['Esc'] },
     ],
@@ -553,6 +554,8 @@ export function WorkspaceProperties({
   onTabChange,
   showRulers,
   onToggleRulers,
+  collapsed = false,
+  onPresentPortfolio,
 }: {
   canvasBackground: string;
   onCanvasBackgroundChange: (color: string) => void;
@@ -560,9 +563,12 @@ export function WorkspaceProperties({
   onTabChange: (tab: InspectorTab) => void;
   showRulers?: boolean;
   onToggleRulers?: () => void;
+  collapsed?: boolean;
+  onPresentPortfolio?: () => void;
 }) {
   const [shareOpen, setShareOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [prototypeDevice, setPrototypeDevice] = useState<'none' | 'desktop'>('none');
   const [selectedLayer, setSelectedLayer] = useState<InspectedLayerInfo | null>(null);
   const [isTextEditing, setIsTextEditing] = useState(false);
   const shareButtonRef = useRef<HTMLButtonElement>(null);
@@ -642,8 +648,11 @@ export function WorkspaceProperties({
     }
   }, []);
 
+  const shareUrl = typeof window !== 'undefined' ? window.location.href : site.portfolioUrl;
+
   const handleCopyLink = async () => {
-    const success = await copyTextToClipboard(site.portfolioUrl);
+    const currentUrl = typeof window !== 'undefined' ? window.location.href : site.portfolioUrl;
+    const success = await copyTextToClipboard(currentUrl);
     if (!success) return;
     setCopied(true);
     if (copyTimerRef.current !== null) {
@@ -670,58 +679,107 @@ export function WorkspaceProperties({
   };
 
   return (
-    <aside aria-label="Design properties" className="workspace-inspector">
-      <div className="workspace-inspector-tabs">
-        <div className="workspace-inspector-tablist" role="tablist" aria-label="Inspector tabs">
-          <button
-            id="inspector-design-tab"
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'design'}
-            aria-controls="inspector-design-panel"
-            className={activeTab === 'design' ? 'is-selected' : ''}
-            tabIndex={activeTab === 'design' ? 0 : -1}
-            onClick={() => onTabChange('design')}
-            onKeyDown={handleTabKeyDown}
-          >
-            Design
-          </button>
-          <button
-            id="inspector-prototype-tab"
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'prototype'}
-            aria-controls="inspector-prototype-panel"
-            className={activeTab === 'prototype' ? 'is-selected' : ''}
-            tabIndex={activeTab === 'prototype' ? 0 : -1}
-            onClick={() => onTabChange('prototype')}
-            onKeyDown={handleTabKeyDown}
-          >
-            Prototype
-          </button>
+    <aside
+      aria-label="Design properties"
+      className="workspace-inspector"
+      aria-hidden={collapsed}
+      inert={collapsed}
+    >
+      <div className="workspace-inspector-header-sticky">
+        <div className="workspace-inspector-topbar">
+          <div className="workspace-inspector-avatar-group" aria-label="Account">
+            <span className="workspace-inspector-avatar" aria-hidden="true">H</span>
+            <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="workspace-inspector-chevron">
+              <path d="m3 4.5 3 3 3-3" />
+            </svg>
+          </div>
+
+          <div className="workspace-inspector-top-actions">
+            <button
+              type="button"
+              className="workspace-present-icon-button"
+              aria-label="Present"
+              title="Present"
+              data-tooltip="Present"
+              onClick={() => {
+                if (onPresentPortfolio) {
+                  onPresentPortfolio();
+                  return;
+                }
+                window.open('#/present', '_blank', 'noopener,noreferrer');
+              }}
+            >
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.45" strokeLinejoin="round" aria-hidden="true">
+                <path d="M5 3.2 12.4 8 5 12.8V3.2Z" />
+              </svg>
+            </button>
+
+            <button
+              ref={shareButtonRef}
+              type="button"
+              className="workspace-share-button"
+              aria-haspopup="dialog"
+              aria-expanded={shareOpen}
+              onClick={() => setShareOpen(true)}
+            >
+              Share
+            </button>
+          </div>
         </div>
 
-        <button
-          ref={shareButtonRef}
-          type="button"
-          className="workspace-share-button"
-          aria-haspopup="dialog"
-          aria-expanded={shareOpen}
-          onClick={() => setShareOpen(true)}
-        >
-          Share
-        </button>
+        <div className="workspace-inspector-tabs">
+          <div className="workspace-inspector-tablist" role="tablist" aria-label="Inspector tabs">
+            <button
+              id="inspector-design-tab"
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'design'}
+              aria-controls="inspector-design-panel"
+              className={activeTab === 'design' ? 'is-selected' : ''}
+              tabIndex={activeTab === 'design' ? 0 : -1}
+              onClick={() => onTabChange('design')}
+              onKeyDown={handleTabKeyDown}
+            >
+              Design
+            </button>
+            <button
+              id="inspector-prototype-tab"
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'prototype'}
+              aria-controls="inspector-prototype-panel"
+              className={activeTab === 'prototype' ? 'is-selected' : ''}
+              tabIndex={activeTab === 'prototype' ? 0 : -1}
+              onClick={() => onTabChange('prototype')}
+              onKeyDown={handleTabKeyDown}
+            >
+              Prototype
+            </button>
+          </div>
+
+          <button
+            type="button"
+            className="workspace-zoom-readout"
+            title="Reset canvas view (100%)"
+            onClick={() => window.dispatchEvent(new Event('workspace:reset-canvas'))}
+          >
+            <span>100%</span>
+            <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="m3 4.5 3 3 3-3" />
+            </svg>
+          </button>
+        </div>
       </div>
 
-      {activeTab === 'design' ? (
-        <div
-          id="inspector-design-panel"
-          role="tabpanel"
-          aria-labelledby="inspector-design-tab"
-          className="workspace-inspector-content"
-        >
-          {!selectedLayer ? (
-            <>
+      <div className="workspace-inspector-scroll">
+        {activeTab === 'design' ? (
+          <div
+            id="inspector-design-panel"
+            role="tabpanel"
+            aria-labelledby="inspector-design-tab"
+            className="workspace-inspector-content"
+          >
+            {!selectedLayer ? (
               <InspectorSection title="Page">
                 <label className="workspace-color-row">
                   <input
@@ -735,39 +793,7 @@ export function WorkspaceProperties({
                   <span className="workspace-color-opacity">100%</span>
                 </label>
               </InspectorSection>
-
-              <InspectorSection title="Contact">
-                <ul className="workspace-property-links">
-                  {site.socials.map(({ id, label, href }) => (
-                    <li key={id}>
-                      <a
-                        href={href}
-                        {...(id === 'email' ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
-                      >
-                        <span>{label}</span>
-                        <span aria-hidden="true" className="workspace-link-arrow">↗</span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </InspectorSection>
-
-              <InspectorSection title="Resume">
-                {site.resumeUrl ? (
-                  <ul className="workspace-property-links">
-                    <li>
-                      <a href={site.resumeUrl} target="_blank" rel="noopener noreferrer">
-                        <span>Open resume PDF</span>
-                        <span aria-hidden="true" className="workspace-link-arrow">↗</span>
-                      </a>
-                    </li>
-                  </ul>
-                ) : (
-                  <p className="workspace-export-note">Resume is not available.</p>
-                )}
-              </InspectorSection>
-            </>
-          ) : selectedLayer.kind === 'text' ? (
+            ) : selectedLayer.kind === 'text' ? (
             <>
               <div className="workspace-inspector-selection-header">
                 <span className="workspace-inspector-selection-name">{selectedLayer.label}</span>
@@ -901,44 +927,103 @@ export function WorkspaceProperties({
             </>
           )}
         </div>
-      ) : (
-        <div
-          id="inspector-prototype-panel"
-          role="tabpanel"
-          aria-labelledby="inspector-prototype-tab"
-          className="workspace-inspector-content"
-        >
-          <InspectorSection title="Navigation">
-            <ul className="workspace-property-details">
-              <li><span>Pages navigation</span><span>Scrolls to section</span></li>
-              <li><span>Scroll motion</span><span>Smooth scrolling</span></li>
-            </ul>
-          </InspectorSection>
+        ) : (
+          <div
+            id="inspector-prototype-panel"
+            role="tabpanel"
+            aria-labelledby="inspector-prototype-tab"
+            className="workspace-inspector-content"
+          >
+            <InspectorSection title="Prototype settings">
+              <div className="workspace-proto-settings">
+                <label className="workspace-proto-field">
+                  <span className="workspace-proto-field-label">Device</span>
+                  <select
+                    aria-label="Prototype device frame"
+                    className="workspace-proto-select"
+                    value={prototypeDevice}
+                    onChange={(event) =>
+                      setPrototypeDevice(event.currentTarget.value as 'none' | 'desktop')
+                    }
+                  >
+                    <option value="none">No device</option>
+                    <option value="desktop">Desktop</option>
+                  </select>
+                </label>
 
-          <InspectorSection title="Interactions">
-            <ul className="workspace-property-details">
-              <li><span>Buttons</span><span>Hover &amp; press feedback</span></li>
-              <li><span>Links</span><span>Hover &amp; active states</span></li>
-              <li><span>Project cards</span><span>Hover scale &amp; arrow shift</span></li>
-            </ul>
-          </InspectorSection>
+                <div className="workspace-proto-field">
+                  <span className="workspace-proto-field-label">Background</span>
+                  <div className="workspace-proto-bg-row">
+                    <label className="workspace-color-row workspace-proto-color-row">
+                      <input
+                        type="color"
+                        className="workspace-color-swatch"
+                        aria-label="Prototype background color"
+                        value={canvasBackground}
+                        onChange={(event) => onCanvasBackgroundChange(event.currentTarget.value)}
+                      />
+                      <span className="workspace-color-value">{canvasBackground.toUpperCase()}</span>
+                    </label>
+                    <div className="workspace-proto-presets" role="group" aria-label="Background presets">
+                      <button
+                        type="button"
+                        aria-label="Light gray canvas #F5F5F5"
+                        title="#F5F5F5"
+                        className={`workspace-proto-preset${canvasBackground.toLowerCase() === '#f5f5f5' ? ' is-active' : ''}`}
+                        style={{ backgroundColor: '#f5f5f5' }}
+                        onClick={() => onCanvasBackgroundChange('#f5f5f5')}
+                      />
+                      <button
+                        type="button"
+                        aria-label="Dark background #0E0E11"
+                        title="#0E0E11"
+                        className={`workspace-proto-preset${canvasBackground.toLowerCase() === '#0e0e11' ? ' is-active' : ''}`}
+                        style={{ backgroundColor: '#0e0e11' }}
+                        onClick={() => onCanvasBackgroundChange('#0e0e11')}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </InspectorSection>
+          </div>
+        )}
+      </div>
 
-          <InspectorSection title="Scrolling">
-            <ul className="workspace-property-details">
-              <li><span>Canvas</span><span>Vertical scrolling</span></li>
-              <li><span>Workspace pan</span><span>Middle-drag / Space + drag</span></li>
-            </ul>
-          </InspectorSection>
-
-          <InspectorSection title="External Links">
-            <ul className="workspace-property-details">
-              <li><span>Case studies</span><span>Same tab</span></li>
-              <li><span>Profile and resume links</span><span>New tab</span></li>
-              <li><span>Email</span><span>Opens mail app</span></li>
-            </ul>
-          </InspectorSection>
+      <footer className="workspace-inspector-footer" aria-label="Contact and resume">
+        <div className="workspace-inspector-footer-block">
+          <h2>Contact</h2>
+          <ul className="workspace-property-links workspace-footer-compact-links">
+            {site.socials.map(({ id, label, href }) => (
+              <li key={id}>
+                <a
+                  href={href}
+                  {...(id === 'email' ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
+                >
+                  <span>{label}</span>
+                  <span aria-hidden="true" className="workspace-link-arrow">↗</span>
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
-      )}
+
+        <div className="workspace-inspector-footer-block">
+          <h2>Resume</h2>
+          {site.resumeUrl ? (
+            <ul className="workspace-property-links workspace-footer-compact-links">
+              <li>
+                <a href={site.resumeUrl} target="_blank" rel="noopener noreferrer">
+                  <span>Open resume PDF</span>
+                  <span aria-hidden="true" className="workspace-link-arrow">↗</span>
+                </a>
+              </li>
+            </ul>
+          ) : (
+            <p className="workspace-export-note">Resume is not available.</p>
+          )}
+        </div>
+      </footer>
 
       {shareOpen && (
         <div
@@ -987,7 +1072,7 @@ export function WorkspaceProperties({
                 <input
                   type="text"
                   readOnly
-                  value={site.portfolioUrl}
+                  value={shareUrl}
                   aria-label="Portfolio URL"
                   className="workspace-share-url-input"
                   onClick={(event) => event.currentTarget.select()}
@@ -1208,6 +1293,8 @@ function WorkspaceRulers({
 export function WorkspaceShell({
   children,
   initialSectionId,
+  routeKey,
+  standaloneNavigation = false,
   sidebarCollapsed,
   onToggleSidebar,
   theme,
@@ -1216,9 +1303,12 @@ export function WorkspaceShell({
   onCanvasBackgroundChange,
   inspectorTab,
   onInspectorTabChange,
+  onPresentPortfolio,
 }: {
   children: ReactNode;
   initialSectionId: string;
+  routeKey?: string;
+  standaloneNavigation?: boolean;
   sidebarCollapsed: boolean;
   onToggleSidebar: () => void;
   theme: 'light' | 'dark';
@@ -1227,8 +1317,10 @@ export function WorkspaceShell({
   onCanvasBackgroundChange: (color: string) => void;
   inspectorTab: InspectorTab;
   onInspectorTabChange: (tab: InspectorTab) => void;
+  onPresentPortfolio?: () => void;
 }) {
   const canvasRef = useRef<HTMLElement>(null);
+  const previousCollapsedRef = useRef(sidebarCollapsed);
   const panStartRef = useRef<{
     pointerId: number;
     clientX: number;
@@ -1459,9 +1551,19 @@ export function WorkspaceShell({
   };
 
   useLayoutEffect(() => {
+    setSelectedElementIds(new Set());
+    setActiveLayerId(null);
+    setEditingLayerId(null);
+    setScopeLayerId(null);
+    window.dispatchEvent(new Event('workspace:clear-layer-selection'));
+
     const frameId = window.requestAnimationFrame(() => {
       if (canvasRef.current) {
-        if (initialSectionId === 'identity' || initialSectionId === 'home-hero') {
+        if (
+          initialSectionId === 'top' ||
+          initialSectionId === 'identity' ||
+          initialSectionId === 'home-hero'
+        ) {
           resetCanvasViewport(canvasRef.current);
         } else {
           scrollCanvasToSection(canvasRef.current, initialSectionId);
@@ -1470,7 +1572,7 @@ export function WorkspaceShell({
       }
     });
     return () => window.cancelAnimationFrame(frameId);
-  }, [handleCanvasScroll, initialSectionId]);
+  }, [handleCanvasScroll, initialSectionId, routeKey]);
 
   useEffect(() => {
     const selectableElements = canvasRef.current?.querySelectorAll<HTMLElement>('[data-workspace-layer][id]');
@@ -1603,6 +1705,31 @@ export function WorkspaceShell({
     return () => window.removeEventListener('workspace:reset-canvas', resetHomeView);
   }, [handleCanvasScroll]);
 
+  useEffect(() => {
+    if (previousCollapsedRef.current === sidebarCollapsed) return;
+    previousCollapsedRef.current = sidebarCollapsed;
+
+    const timerId = window.setTimeout(() => {
+      const canvas = canvasRef.current;
+      const artboard = canvas?.querySelector<HTMLElement>('.workspace-artboard');
+      if (!canvas || !artboard) return;
+      const canvasRect = canvas.getBoundingClientRect();
+      const artboardRect = artboard.getBoundingClientRect();
+      const artboardCenter =
+        artboardRect.left - canvasRect.left + canvas.scrollLeft + artboardRect.width / 2;
+      const targetLeft = Math.max(0, artboardCenter - canvas.clientWidth / 2);
+      canvas.scrollTo({
+        left: targetLeft,
+        top: canvas.scrollTop,
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? 'auto'
+          : 'smooth',
+      });
+    }, 190);
+
+    return () => window.clearTimeout(timerId);
+  }, [sidebarCollapsed]);
+
   const resetHomeView = () => {
     if (canvasRef.current) {
       resetCanvasViewport(canvasRef.current);
@@ -1617,7 +1744,11 @@ export function WorkspaceShell({
     <div className={`workspace-shell${sidebarCollapsed ? ' is-sidebar-collapsed' : ''}${showRulers ? ' has-rulers' : ''}`}>
       <WorkspaceTopbar theme={theme} onToggleTheme={onToggleTheme} onHomeClick={resetHomeView} />
 
-      <WorkspaceSidebar collapsed={sidebarCollapsed} onToggle={onToggleSidebar} />
+      <WorkspaceSidebar
+        collapsed={sidebarCollapsed}
+        onToggle={onToggleSidebar}
+        standaloneNavigation={standaloneNavigation}
+      />
       <main
         ref={canvasRef}
         id="main"
@@ -1681,6 +1812,8 @@ export function WorkspaceShell({
         onTabChange={onInspectorTabChange}
         showRulers={showRulers}
         onToggleRulers={toggleRulers}
+        collapsed={sidebarCollapsed}
+        onPresentPortfolio={onPresentPortfolio}
       />
     </div>
   );

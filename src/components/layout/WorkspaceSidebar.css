@@ -124,6 +124,46 @@
 
 .workspace-collapse-button {
   margin-right: -0.25rem;
+  position: relative;
+}
+
+.workspace-collapse-button[data-tooltip]::after,
+.workspace-reopen-button[data-tooltip]::after {
+  background: #18181b;
+  border-radius: 5px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.18);
+  color: #ffffff;
+  content: attr(data-tooltip);
+  font-size: 0.66rem;
+  font-weight: 500;
+  line-height: 1;
+  opacity: 0;
+  padding: 0.36rem 0.5rem;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  transform: translateY(-2px);
+  transition: opacity 130ms ease, transform 130ms ease;
+  white-space: nowrap;
+  z-index: 20;
+}
+
+.workspace-reopen-button {
+  position: relative;
+}
+
+.workspace-reopen-button[data-tooltip]::after {
+  left: 0;
+  right: auto;
+}
+
+.workspace-collapse-button[data-tooltip]:hover::after,
+.workspace-collapse-button[data-tooltip]:focus-visible::after,
+.workspace-reopen-button[data-tooltip]:hover::after,
+.workspace-reopen-button[data-tooltip]:focus-visible::after {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 .workspace-sidebar-area .workspace-panel-heading {
@@ -264,7 +304,11 @@
 }
 
 .workspace-layer-row.is-selected {
-  background: var(--editor-page-selected-bg);
+  background: #e6f4ff;
+}
+
+.portfolio-app[data-editor-theme='dark'] .workspace-layer-row.is-selected {
+  background: rgb(13 153 255 / 0.18);
 }
 
 .workspace-layer-disclosure,
@@ -326,12 +370,19 @@
 }
 
 .workspace-layer-row.is-selected .workspace-layer-select {
-  color: var(--editor-text);
+  color: #0d99ff;
   font-weight: 500;
 }
 
-.workspace-layer-row.is-selected .workspace-layer-select svg {
-  color: var(--editor-text);
+.workspace-layer-row.is-selected .workspace-layer-select svg,
+.workspace-layer-row.is-selected .workspace-layer-disclosure {
+  color: #0d99ff;
+}
+
+.portfolio-app[data-editor-theme='dark'] .workspace-layer-row.is-selected .workspace-layer-select,
+.portfolio-app[data-editor-theme='dark'] .workspace-layer-row.is-selected .workspace-layer-select svg,
+.portfolio-app[data-editor-theme='dark'] .workspace-layer-row.is-selected .workspace-layer-disclosure {
+  color: #4db5ff;
 }
 
 .workspace-search-empty {

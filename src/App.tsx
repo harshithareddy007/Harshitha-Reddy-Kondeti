@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Route, Routes, useLocation } from 'react-router-dom';
 import { AppShell } from './components/layout/AppShell';
+import { PresentationShell } from './components/layout/PresentationShell';
 import { SplashScreen } from './components/SplashScreen';
 import { Contact } from './pages/Contact';
 import { Experience } from './pages/Experience';
@@ -13,7 +14,9 @@ import { Projects } from './pages/Projects';
 const defaultCanvasBackground = '#f5f5f5';
 
 export default function App() {
-  const [isLoading, setIsLoading] = useState(true);
+  const { pathname } = useLocation();
+  const skipSplash = pathname === '/present';
+  const [isLoading, setIsLoading] = useState(() => !skipSplash);
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [canvasBackground, setCanvasBackground] = useState(defaultCanvasBackground);
   const completeLoading = useCallback(() => setIsLoading(false), []);
@@ -21,15 +24,25 @@ export default function App() {
     setTheme((currentTheme) => currentTheme === 'light' ? 'dark' : 'light');
   }, []);
 
+  const showSplash = isLoading && !skipSplash;
+
   return (
     <div
       className="portfolio-app"
       data-editor-theme={theme}
       style={{ '--workspace-canvas-background': canvasBackground } as CSSProperties}
-      aria-busy={isLoading}
+      aria-busy={showSplash}
     >
-      <div aria-hidden={isLoading} inert={isLoading}>
+      <div aria-hidden={showSplash} inert={showSplash}>
         <Routes>
+          <Route
+            path="present"
+            element={
+              <PresentationShell>
+                <Home presenting />
+              </PresentationShell>
+            }
+          />
           <Route
             element={
               <AppShell
@@ -49,7 +62,7 @@ export default function App() {
           </Route>
         </Routes>
       </div>
-      {isLoading && <SplashScreen onComplete={completeLoading} />}
+      {showSplash && <SplashScreen onComplete={completeLoading} />}
     </div>
   );
 }

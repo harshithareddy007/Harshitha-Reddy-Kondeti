@@ -2,7 +2,6 @@
  * All site copy and facts live here, sourced from the resume.
  * Edit this file to update the site; components never hard-code content.
  */
-import { projects } from './projects';
 
 export interface NavItem {
   label: string;
@@ -61,10 +60,6 @@ export const site: SiteConfig = {
   portfolioUrl: 'https://example.com/portfolio',
 };
 
-export function titleFor(pathname: string): string {
-  if (pathname === '/') return `${site.name} - ${site.role}`;
-  const project = projects.find(({ slug }) => pathname === `/projects/${slug}`);
-  if (project) return `${project.title} - ${site.name}`;
-  const match = site.nav.find((item) => pathname === item.to || pathname.startsWith(`${item.to}/`));
-  return match ? `${match.label} - ${site.name}` : `Page not found - ${site.name}`;
+export function titleFor(_pathname: string): string {
+  return 'Portfolio – Figma';
 }

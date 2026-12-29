@@ -44,8 +44,9 @@ function getLayerLabel(element: HTMLElement) {
 
 function buildLayerTree(root: HTMLElement): LayerNode[] {
   const selector = '[data-workspace-layer][id]';
+  const skipRoot = root.matches('[data-workspace-page-layers][data-workspace-layer][id]');
   const elements = [
-    ...(root.matches(selector) ? [root] : []),
+    ...(!skipRoot && root.matches(selector) ? [root] : []),
     ...Array.from(root.querySelectorAll<HTMLElement>(selector)),
   ];
   const nodes = new Map<HTMLElement, LayerNode>();
@@ -180,7 +181,14 @@ export function CollapsedWorkspaceHeader({ onToggle }: { onToggle: () => void })
       <span className="workspace-mark workspace-collapsed-mark" aria-hidden="true">H</span>
       <strong>{site.name}</strong>
       <span className="workspace-free-badge">Free</span>
-      <button type="button" aria-label="Reopen sidebar" onClick={onToggle} className="workspace-icon-button workspace-reopen-button">
+      <button
+        type="button"
+        aria-label="Show/Hide UI (Ctrl + \)"
+        title="Show/Hide UI (Ctrl + \)"
+        data-tooltip="Show/Hide UI (Ctrl + \)"
+        onClick={onToggle}
+        className="workspace-icon-button workspace-reopen-button"
+      >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
           <PanelIcon collapsed />
         </svg>
@@ -269,11 +277,14 @@ export function WorkspaceSidebar({
   const navigate = useNavigate();
   const searchInputRef = useRef<HTMLInputElement>(null);
   const selectionSourceRef = useRef<'sidebar' | 'canvas' | 'clear'>('clear');
+  const programmaticScrollUntilRef = useRef<number>(0);
+  const isTextEditingRef = useRef(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [layers, setLayers] = useState<LayerNode[]>([]);
-  const [expandedLayerIds, setExpandedLayerIds] = useState<Set<string> | null>(null);
+  const [expandedLayerIds, setExpandedLayerIds] = useState<Set<string>>(() => new Set());
   const [selectedLayerId, setSelectedLayerId] = useState<string | null>(null);
+  const [scrollSpyLayerId, setScrollSpyLayerId] = useState<string | null>(null);
   const [contentHighlightedLayerId, setContentHighlightedLayerId] = useState<string | null>(null);
   const activePageId: PageId = 'page-1';
   const normalisedQuery = query.trim().toLocaleLowerCase();
@@ -292,8 +303,8 @@ export function WorkspaceSidebar({
     () => flattenLayers(pageLayers).filter(({ children }) => children.length > 0).map(({ id }) => id),
     [pageLayers],
   );
-  const allCollapsibleLayerIds = collapsibleLayerIds;
-  const visibleExpandedLayerIds = expandedLayerIds ?? new Set(allCollapsibleLayerIds);
+  const visibleExpandedLayerIds = expandedLayerIds;
+  const activeSidebarLayerId = selectedLayerId ?? scrollSpyLayerId;
   const hasExpandedLayers = !normalisedQuery
     && collapsibleLayerIds.some((id) => visibleExpandedLayerIds.has(id));
 
@@ -332,10 +343,10 @@ export function WorkspaceSidebar({
 
       const target = document.getElementById(layerId);
       setExpandedLayerIds((current) => {
-        if (!current || !target) return current;
+        if (!target) return current;
         const next = new Set(current);
         let ancestor = target.parentElement?.closest<HTMLElement>('[data-workspace-layer][id]');
-        while (ancestor) {
+        while (ancestor && !ancestor.matches('[data-workspace-page-layers]')) {
           next.add(ancestor.id);
           ancestor = ancestor.parentElement?.closest<HTMLElement>('[data-workspace-layer][id]');
         }
@@ -346,16 +357,24 @@ export function WorkspaceSidebar({
       setSelectedLayerId(layerId);
       setContentHighlightedLayerId(layerId);
       if (detail?.centerOnCanvas) {
+        programmaticScrollUntilRef.current = Date.now() + 750;
         const behavior: ScrollBehavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
         scrollToLayer(layerId, behavior);
       }
     };
 
+    const handleTextEditingChange = (event: Event) => {
+      const editingId = (event as CustomEvent<{ layerId: string | null }>).detail?.layerId ?? null;
+      isTextEditingRef.current = Boolean(editingId);
+    };
+
     window.addEventListener('workspace:clear-layer-selection', handleClearSelection);
     window.addEventListener('workspace:select-layer', handleExternalSelect);
+    window.addEventListener('workspace:text-editing-changed', handleTextEditingChange);
     return () => {
       window.removeEventListener('workspace:clear-layer-selection', handleClearSelection);
       window.removeEventListener('workspace:select-layer', handleExternalSelect);
+      window.removeEventListener('workspace:text-editing-changed', handleTextEditingChange);
     };
   }, []);
 
@@ -365,7 +384,9 @@ export function WorkspaceSidebar({
     const hashId = hash.slice(1);
     selectionSourceRef.current = 'clear';
     setLayers(tree);
+    setExpandedLayerIds(new Set());
     setSelectedLayerId(null);
+    setScrollSpyLayerId(tree[0]?.id ?? null);
     setContentHighlightedLayerId(null);
 
     let frame = 0;
@@ -416,21 +437,82 @@ export function WorkspaceSidebar({
     window.dispatchEvent(new Event('workspace:reset-canvas'));
   };
 
+  useEffect(() => {
+    const scroller = document.querySelector<HTMLElement>('.workspace-canvas, [data-page-scroll]');
+    const sectionRoot = document.querySelector<HTMLElement>('[data-workspace-page-layers]');
+    const sections = sectionRoot
+      ? Array.from(sectionRoot.querySelectorAll<HTMLElement>('[data-workspace-section][id]'))
+      : [];
+
+    if (!scroller || sections.length === 0) return;
+
+    const entryMap = new Map<string, IntersectionObserverEntry>();
+    const pickActiveSection = () => {
+      let bestId: string | null = null;
+      let bestRatio = -1;
+      let bestTop = Number.POSITIVE_INFINITY;
+
+      for (const section of sections) {
+        const entry = entryMap.get(section.id);
+        if (!entry || !entry.isIntersecting) continue;
+        const ratio = entry.intersectionRatio;
+        const topDist = Math.abs(entry.boundingClientRect.top - entry.rootBounds!.top);
+        if (ratio > bestRatio + 0.08 || (Math.abs(ratio - bestRatio) <= 0.08 && topDist < bestTop)) {
+          bestRatio = ratio;
+          bestTop = topDist;
+          bestId = section.id;
+        }
+      }
+
+      if (bestId) {
+        setScrollSpyLayerId(bestId);
+      }
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          entryMap.set((entry.target as HTMLElement).id, entry);
+        });
+        pickActiveSection();
+      },
+      {
+        root: scroller,
+        threshold: [0, 0.12, 0.28, 0.5, 0.75],
+        rootMargin: '-8% 0px -36% 0px',
+      },
+    );
+
+    sections.forEach((section) => observer.observe(section));
+
+    const handleManualScroll = () => {
+      if (Date.now() <= programmaticScrollUntilRef.current || isTextEditingRef.current) return;
+      setSelectedLayerId((current) => (current ? null : current));
+    };
+
+    scroller.addEventListener('scroll', handleManualScroll, { passive: true });
+    return () => {
+      observer.disconnect();
+      scroller.removeEventListener('scroll', handleManualScroll);
+    };
+  }, [layers, pathname, standaloneNavigation]);
+
   const selectLayer = (id: string) => {
     selectionSourceRef.current = 'sidebar';
+    programmaticScrollUntilRef.current = Date.now() + 750;
     setExpandedLayerIds((current) => {
-      if (!current) return current;
       const target = document.getElementById(id);
       if (!target) return current;
       const next = new Set(current);
       let ancestor = target.parentElement?.closest<HTMLElement>('[data-workspace-layer][id]');
-      while (ancestor) {
+      while (ancestor && !ancestor.matches('[data-workspace-page-layers]')) {
         next.add(ancestor.id);
         ancestor = ancestor.parentElement?.closest<HTMLElement>('[data-workspace-layer][id]');
       }
       return next;
     });
     setSelectedLayerId(id);
+    setScrollSpyLayerId(id);
     setContentHighlightedLayerId(id);
     const behavior: ScrollBehavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
     scrollToLayer(id, behavior);
@@ -439,7 +521,7 @@ export function WorkspaceSidebar({
 
   const toggleLayer = (id: string) => {
     setExpandedLayerIds((current) => {
-      const next = new Set(current ?? allCollapsibleLayerIds);
+      const next = new Set(current);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
@@ -447,11 +529,7 @@ export function WorkspaceSidebar({
   };
 
   const collapseAllLayers = () => {
-    setExpandedLayerIds((current) => {
-      const next = new Set(current ?? allCollapsibleLayerIds);
-      collapsibleLayerIds.forEach((id) => next.delete(id));
-      return next;
-    });
+    setExpandedLayerIds(new Set());
   };
 
   const toggleSearch = () => {
@@ -467,7 +545,14 @@ export function WorkspaceSidebar({
             <strong>{site.name}</strong>
             <span>{site.role}</span>
           </Link>
-          <button type="button" aria-label="Collapse sidebar" title="Collapse sidebar" onClick={onToggle} className="workspace-icon-button workspace-collapse-button">
+          <button
+            type="button"
+            aria-label="Show/Hide UI (Ctrl + \)"
+            title="Show/Hide UI (Ctrl + \)"
+            data-tooltip="Show/Hide UI (Ctrl + \)"
+            onClick={onToggle}
+            className="workspace-icon-button workspace-collapse-button"
+          >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
               <PanelIcon collapsed={false} />
             </svg>
@@ -572,7 +657,7 @@ export function WorkspaceSidebar({
               layers={filteredLayers}
               depth={0}
               expandedLayerIds={visibleExpandedLayerIds}
-              selectedLayerId={selectedLayerId}
+              selectedLayerId={activeSidebarLayerId}
               query={normalisedQuery}
               onToggleLayer={toggleLayer}
               onSelectLayer={selectLayer}
